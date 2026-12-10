@@ -1,0 +1,9 @@
+# Registro de trabajo del agente (no es parte del juego, no se sube a git)
+.agent_bitacora.md
+
+# Godot (por si se añade el proyecto más adelante)
+.import/
+*.godot/
+*.translation/
+export_presets.cfg
+*.tmp

@@ -1,0 +1,13 @@
+Quiero que trabajes conmigo en un videojuego personal y de estudio llamado provisionalmente Transformers Tactical Skirmish. Antes de proponer código, lee íntegramente el documento de diseño adjunto: transformers_tactical_skirmish_brief.md. Ese documento recoge la intención del proyecto, la comparación de referencias, las reglas iniciales y el orden de desarrollo.
+
+Tu primera tarea NO es programar el juego. Primero inspecciona el proyecto existente y devuelve:
+1. Qué motor y versión utiliza, cómo está organizado y qué sistemas ya existen.
+2. Qué modelos 3D de Transformers y animaciones están disponibles, si los archivos son accesibles.
+3. Qué partes del documento se pueden implementar directamente y qué decisiones técnicas faltan.
+4. Una arquitectura mínima y un plan de trabajo dividido en hitos pequeños.
+
+La dirección de diseño es esta: videojuego táctico 3D por turnos, multijugador local para dos jugadores en el mismo dispositivo, con tres Transformers por equipo, tablero hexagonal, activaciones por Timeline y costes TL, armas con alcance/fuerza, HP, VP, ataques con dados y objetivos controlables. Gundam Assemble es la base mecánica. XCOM es solamente una referencia secundaria para cámara táctica, previsualización de movimientos y ataques, legibilidad del campo de batalla y presentación cinematográfica. No conviertas el proyecto en un XCOM ni mezcles ambos sistemas de reglas sin justificarlo.
+
+Prioriza una partida mínima completa y estable. No añadas online, campaña, IA, mazos tácticos complejos, transformación, inventarios ni sistemas avanzados antes de que funcionen movimiento, multijugador local, Timeline, combate y objetivos.
+
+Trabaja de manera incremental. Antes de modificar archivos, explica brevemente qué vas a tocar. No reemplaces ni reorganices el proyecto completo sin necesidad. Separa la lógica de reglas de la escena 3D y de las animaciones; utiliza datos configurables para las unidades y armas. Distingue siempre entre reglas del reglamento de referencia, adaptaciones propuestas y decisiones pendientes de probar. Después de cada hito, indica archivos modificados, cómo probar el resultado y qué limitaciones quedan.
