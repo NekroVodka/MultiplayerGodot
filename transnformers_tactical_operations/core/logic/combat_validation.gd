@@ -152,11 +152,11 @@ func _axial_round(v: Vector2) -> Vector2i:
 	var s_diff := abs(s - (-v.x - v.y))
 
 	if q_diff > r_diff and q_diff > s_diff:
-		q := -r - s
+		q = -r - s
 	elif r_diff > s_diff:
-		r := -q - s
+		r = -q - s
 	else:
-		s := -q - r
+		s = -q - r
 
 	return Vector2i(q, r)
 

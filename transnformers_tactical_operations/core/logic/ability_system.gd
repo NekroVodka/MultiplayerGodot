@@ -11,7 +11,7 @@
 # Estado: v0.1 — placeholder, sujeto a pruebas de fairness.
 
 class_name AbilitySystem
-extends RefCounted
+extends Node
 
 # ----------------------------------------------------------------
 # Habilidades activadas esta activación (por unidad)
@@ -63,7 +63,7 @@ func execute_command_ability(unit_id: String, ability_id: String, game_state: Ga
 	if ability == null:
 		return false
 
-	if ability.ability_type != AbilityData.AbilityType.COMMAND:
+	if ability.ability_type != 0:
 		return false
 
 	# Verificar coste de Energy si tiene
@@ -98,7 +98,7 @@ func execute_response_ability(unit_id: String, ability_id: String, trigger: int,
 	if ability == null:
 		return false
 
-	if ability.ability_type != AbilityData.AbilityType.RESPONSE:
+	if ability.ability_type != 1:
 		return false
 
 	if ability.response_trigger != trigger:
@@ -124,7 +124,7 @@ func execute_setup_abilities(game_state: GameState) -> void:
 			var abilities := u["abilities"] if u.has("abilities") else []
 			for ability_id in abilities:
 				var ability := _get_ability(ability_id)
-				if ability != null and ability.ability_type == AbilityData.AbilityType.SETUP:
+				if ability != null and ability.ability_type == 2:
 					_apply_setup_effect(ability, unit_id, game_state)
 
 # ----------------------------------------------------------------
@@ -134,9 +134,9 @@ func execute_setup_abilities(game_state: GameState) -> void:
 func _apply_command_effect(ability: AbilityData, unit_id: String, game_state: GameState) -> void:
 	match ability.ability_name:
 		"Velocidad de Explorador":
-			_grant_speed_bonus(unit_id, 1)
+			_grant_speed_bonus(unit_id, 1, game_state)
 		"Gana 1 Shield Upgrade":
-			_grant_shield_upgrade(unit_id, 1)
+			_grant_shield_upgrade(unit_id, 1, game_state)
 		"Repara 2 HP a una unidad aliada adyacente":
 			_repair_adjacent_ally(unit_id, game_state, 2)
 		_:
@@ -159,7 +159,7 @@ func _apply_setup_effect(ability: AbilityData, unit_id: String, game_state: Game
 # Efectos específicos
 # ----------------------------------------------------------------
 
-func _grant_speed_bonus(unit_id: String, amount: Int) -> void:
+func _grant_speed_bonus(unit_id: String, amount: int, game_state: GameState) -> void:
 	if not game_state:
 		return
 	var u := game_state.get_unit(unit_id)
@@ -168,7 +168,7 @@ func _grant_speed_bonus(unit_id: String, amount: Int) -> void:
 		u["speed_upgrade"] = current + amount
 		print("AbilitySystem: %s gana +%d Speed" % [unit_id, amount])
 
-func _grant_shield_upgrade(unit_id: String, amount: Int) -> void:
+func _grant_shield_upgrade(unit_id: String, amount: int, game_state: GameState) -> void:
 	if not game_state:
 		return
 	var u := game_state.get_unit(unit_id)
@@ -177,7 +177,7 @@ func _grant_shield_upgrade(unit_id: String, amount: Int) -> void:
 		u["shield_upgrade"] = current + amount
 		print("AbilitySystem: %s gana +%d Shield" % [unit_id, amount])
 
-func _grant_strength_bonus_to_adjacent_allies(unit_id: String, game_state: GameState, amount: Int) -> void:
+func _grant_strength_bonus_to_adjacent_allies(unit_id: String, game_state: GameState, amount: int) -> void:
 	if not game_state:
 		return
 	var u := game_state.get_unit(unit_id)
@@ -185,7 +185,6 @@ func _grant_strength_bonus_to_adjacent_allies(unit_id: String, game_state: GameS
 		return
 	var unit_pos := u["position"]
 	var unit_player := u["player_id"]
-	var all_units := game_state.players
 	for p in game_state.players:
 		if p["id"] == unit_player:
 			for ally in p["units"]:
@@ -197,7 +196,7 @@ func _grant_strength_bonus_to_adjacent_allies(unit_id: String, game_state: GameS
 					ally["strength_upgrade"] = current + amount
 					print("AbilitySystem: %s gana +%d Strength (aliado adyacente)" % [ally["id"], amount])
 
-func _repair_adjacent_ally(unit_id: String, game_state: GameState, amount: Int) -> void:
+func _repair_adjacent_ally(unit_id: String, game_state: GameState, amount: int) -> void:
 	if not game_state:
 		return
 	var u := game_state.get_unit(unit_id)

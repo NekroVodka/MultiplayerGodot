@@ -1,4 +1,4 @@
-extends Node
+﻿extends Node
 
 @export var board_scene: PackedScene
 @export var timeline_track_scene: PackedScene
@@ -107,7 +107,8 @@ func _ready() -> void:
 	# Instanciar HUD (inicialmente oculto)
 	hud = hud_scene.instantiate()
 	add_child(hud)
-	hud.hide()
+	hud.hide_hud()
+	hud.main_menu_scene = main_menu_scene
 	hud.set_game_state(game_state)
 	hud.set_board_manager(board_manager)
 
@@ -154,17 +155,7 @@ func _ready() -> void:
 				"status": GameState.UnitStatus.RESERVA,
 				"position": Vector2i(-1, -1),
 				"energy": u.energy,
-				"weapons": [
-					{
-						"name": w.weapon_name,
-						"type": w.weapon_type,
-						"tl_cost": w.tl_cost,
-						"range": w.range,
-						"strength": w.strength,
-						"effect_normal": w.effect_normal,
-						"effect_critical": w.effect_critical
-					} for w in u.weapons
-				],
+				"weapons": _build_weapons_array(u),
 				"abilities": u.abilities,
 				"defeated_this_activation": false
 			}
@@ -188,24 +179,13 @@ func _ready() -> void:
 				"status": GameState.UnitStatus.RESERVA,
 				"position": Vector2i(-1, -1),
 				"energy": u.energy,
-				"weapons": [
-					{
-						"name": w.weapon_name,
-						"type": w.weapon_type,
-						"tl_cost": w.tl_cost,
-						"range": w.range,
-						"strength": w.strength,
-						"effect_normal": w.effect_normal,
-						"effect_critical": w.effect_critical
-					} for w in u.weapons
-				],
+				"weapons": _build_weapons_array(u),
 				"abilities": u.abilities,
 				"defeated_this_activation": false
 			}
 			units_b.append(u_dict)
 
 	# Crear objetivos de misión (2 objetivos)
-	# VP por objetivo configurado por escenario (ej. Sleeping Leviathan: 5 y 8 VP)
 	var mission_objectives := [
 		{"id": "objective_1", "position": Vector2i(0, 0), "vp_value": 5},
 		{"id": "objective_2", "position": Vector2i(2, 2), "vp_value": 8}
@@ -214,12 +194,10 @@ func _ready() -> void:
 	# Inicializar GameState
 	game_state.setup_game(units_a, units_b, mission_objectives)
 
-	# Inicializar Garrisons (7 por jugador para Sleeping Leviathan, prototipo con 2 por jugador)
+	# Inicializar Garrisons (prototipo con 2 por jugador)
 	var garrison_data := [
-		# Garrisons del Jugador A (aliados, se pueden rescatar)
 		{"id": "garrison_a_1", "position": Vector2i(-2, 1), "owner_player_id": GameState.PLAYER_A, "hp": 1},
 		{"id": "garrison_a_2", "position": Vector2i(-3, -1), "owner_player_id": GameState.PLAYER_A, "hp": 1},
-		# Garrisons del Jugador B (enemigos, se pueden derrotar)
 		{"id": "garrison_b_1", "position": Vector2i(2, 1), "owner_player_id": GameState.PLAYER_B, "hp": 1},
 		{"id": "garrison_b_2", "position": Vector2i(3, -1), "owner_player_id": GameState.PLAYER_B, "hp": 1},
 	]
@@ -281,12 +259,12 @@ func _init_tactics_decks() -> void:
 func _start_new_game() -> void:
 	# Ocultar menú, mostrar HUD y tablero
 	main_menu.hide()
-	hud.show()
-	board.show()
-	
+	hud.show_hud()
+	# board_manager es Node3D, visible por defecto; no tiene show()
+
 	# Actualizar HUD
 	hud.update_ui()
-	
+
 	print("Partida iniciada. Facción: %s" % main_menu.current_faction)
 
 func _on_unit_ready_to_activate(player_id: int, unit_id: String) -> void:
@@ -310,3 +288,17 @@ func _on_combat_ended() -> void:
 
 func _on_restart_requested() -> void:
 	get_tree().reload_current_scene()
+
+func _build_weapons_array(u: UnitData) -> Array:
+	var weapons: Array = []
+	for w in u.weapons:
+		weapons.append({
+			"name": w.weapon_name,
+			"type": w.weapon_type,
+			"tl_cost": w.tl_cost,
+			"range": w.range,
+			"strength": w.strength,
+			"effect_normal": w.effect_normal,
+			"effect_critical": w.effect_critical
+		})
+	return weapons

@@ -35,34 +35,20 @@ extends Resource
 # Constructor
 # ----------------------------------------------------------------
 
-func _init(
-	p_unit_id: String = "",
-	p_unit_name: String = "",
-	p_faction: String = "",
-	p_max_hp: int = 5,
-	p_vp: int = 2,
-	p_tl_initial: int = 3,
-	p_movement: int = 3,
-	p_shield: int = 0,
-	p_energy: int = 0,
-	p_abilities: Array[AbilityData] = [],
-	p_signature_tag: String = "",
-	p_traits: Array[String] = [],
-	p_weapons: Array[WeaponData] = []
-) -> void:
-	unit_id = p_unit_id
-	unit_name = p_unit_name
-	faction = p_faction
-	max_hp = p_max_hp
-	vp = p_vp
-	tl_initial = p_tl_initial
-	movement = p_movement
-	shield = p_shield
-	energy = p_energy
-	abilities = p_abilities
-	signature_tag = p_signature_tag
-	traits = p_traits
-	weapons = p_weapons
+func _init(p_data: Dictionary = {}) -> void:
+	unit_id = p_data.get("unit_id", "")
+	unit_name = p_data.get("unit_name", "")
+	faction = p_data.get("faction", "")
+	max_hp = int(p_data.get("max_hp", 5))
+	vp = int(p_data.get("vp", 2))
+	tl_initial = int(p_data.get("tl_initial", 3))
+	movement = int(p_data.get("movement", 3))
+	shield = int(p_data.get("shield", 0))
+	energy = int(p_data.get("energy", 0))
+	abilities = p_data.get("abilities", [])
+	signature_tag = p_data.get("signature_tag", "")
+	traits = p_data.get("traits", [])
+	weapons = p_data.get("weapons", [])
 
 # ----------------------------------------------------------------
 # Placeholders: 3 personajes por facción

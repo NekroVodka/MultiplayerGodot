@@ -1,51 +1,58 @@
-[gd_scene load_steps=2 format=3 uid="uid_victory_screen_001"]
+[gd_scene format=3 uid="uid://c3cgjawosvbo2"]
 
-[ext_resource type="Script" path="res://scripts/victory_screen.gd" id="1"]
+[ext_resource type="Script" uid="uid://teq2i0jqcr8d" path="res://scripts/victory_screen.gd" id="1"]
 
-[node name="VictoryScreen" type="Control"]
-script = ExtResource("1")
+[node name="VictoryScreen" type="Control" unique_id=624066538]
+visible = false
+modulate = Color(1, 1, 1, 0.95)
+layout_mode = 3
+anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 20
-offset_top = 20
-offset_right = 20
-offset_bottom = 20
-size = Vector2(500, 300)
-modulate = Color(1, 1, 1, 0.95)
-visible = false
+offset_left = 20.0
+offset_top = 20.0
+offset_right = 520.0
+offset_bottom = 320.0
+script = ExtResource("1")
 
-[node name="VBoxContainer" type="VBoxContainer" parent="."]
+[node name="VBoxContainer" type="VBoxContainer" parent="." unique_id=457750549]
+layout_mode = 0
 size_flags_horizontal = 3
 size_flags_vertical = 3
 
-[node name="TitleLabel" type="Label" parent="VBoxContainer"]
-text = "¡VICTORIA!"
-size_flags_horizontal = 3
+[node name="TitleLabel" type="Label" parent="VBoxContainer" unique_id=791488122]
 custom_minimum_size = Vector2(0, 50)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "¡VICTORIA!"
 
-[node name="WinnerLabel" type="Label" parent="VBoxContainer"]
+[node name="WinnerLabel" type="Label" parent="VBoxContainer" unique_id=429739342]
+layout_mode = 2
+size_flags_horizontal = 3
 text = "Jugador X gana"
-size_flags_horizontal = 3
 
-[node name="ScoreContainer" type="HBoxContainer" parent="VBoxContainer"]
-size_flags_horizontal = 3
+[node name="ScoreContainer" type="HBoxContainer" parent="VBoxContainer" unique_id=1171425388]
 custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+size_flags_horizontal = 3
 alignment = 1
 
-[node name="ScoreA" type="Label" parent="ScoreContainer"]
-text = "Jugador A: 0 VP"
-size_flags_horizontal = 1
-
-[node name="ScoreB" type="Label" parent="ScoreContainer"]
-text = "Jugador B: 0 VP"
-size_flags_horizontal = 1
-
-[node name="HBoxContainer2" type="HBoxContainer" parent="VBoxContainer"]
+[node name="HBoxContainer2" type="HBoxContainer" parent="VBoxContainer" unique_id=2060498308]
+layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="RestartButton" type="Button" parent="HBoxContainer2"]
-text = "Reiniciar partida"
-size_flags_horizontal = 1
+[node name="ScoreContainer#ScoreA" type="Label" parent="." unique_id=1210655382]
+layout_mode = 0
+text = "Jugador A: 0 VP"
 
-[node name="Spacer" type="Control" parent="HBoxContainer2"]
+[node name="ScoreContainer#ScoreB" type="Label" parent="." unique_id=1164614482]
+layout_mode = 0
+text = "Jugador B: 0 VP"
+
+[node name="HBoxContainer2#RestartButton" type="Button" parent="." unique_id=1219917906]
+layout_mode = 0
+text = "Reiniciar partida"
+
+[node name="HBoxContainer2#Spacer" type="Control" parent="." unique_id=951503884]
+anchors_preset = 0
 size_flags_horizontal = 3

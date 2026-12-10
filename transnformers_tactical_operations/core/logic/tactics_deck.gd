@@ -43,7 +43,7 @@ func build_deck(card_ids: Array[String], squad_units: Array[Dictionary] = []) ->
 
 	var card_data := TacticsCard.new()
 	var all_cards := card_data.get_all_tactics_cards()
-	var seen_ids := Array[String]()
+	var seen_ids: Array[String] = []
 
 	if card_ids.size() != 9:
 		print("TacticsDeck: El mazo debe tener exactamente 9 cartas, tiene %d" % [card_ids.size()])
@@ -117,7 +117,8 @@ func draw_phase_1_cards() -> int:
 func play_card(card_id: String) -> bool:
 	for i in range(hand.size()):
 		if hand[i].card_id == card_id:
-			var card := hand.remove_at(i)
+			var card := hand[i]
+			hand.remove_at(i)
 			discard_pile.append(card)
 			return true
 	return false
@@ -167,8 +168,11 @@ func get_summary() -> String:
 
 func _effect_type_to_string(t: int) -> String:
 	match t:
-		0: return "ATTACK"
-		1: return "COMMAND"
-		2: return "RESPONSE"
-	_:
-		return "UNKNOWN"
+		0:
+			return "ATTACK"
+		1:
+			return "COMMAND"
+		2:
+			return "RESPONSE"
+		_:
+			return "UNKNOWN"

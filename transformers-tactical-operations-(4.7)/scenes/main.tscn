@@ -1,0 +1,18 @@
+[gd_scene load_steps=7 format=3 uid="uid_main_001"]
+
+[ext_resource type="PackedScene" path="res://scenes/board.tscn" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/timeline_track.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://scenes/combat_result.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://scenes/victory_screen.tscn" id="4"]
+[ext_resource type="PackedScene" path="res://scenes/main_menu.tscn" id="5"]
+[ext_resource type="PackedScene" path="res://scenes/hud.tscn" id="6"]
+[ext_resource type="Script" path="res://scripts/main.gd" id="7"]
+
+[node name="Main" type="Node"]
+script = ExtResource("7")
+board_scene = ExtResource("1")
+timeline_track_scene = ExtResource("2")
+combat_result_scene = ExtResource("3")
+victory_screen_scene = ExtResource("4")
+main_menu_scene = ExtResource("5")
+hud_scene = ExtResource("6")

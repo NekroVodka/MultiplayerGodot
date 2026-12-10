@@ -10,7 +10,7 @@
 # Estado: v0.1 — placeholder, sujeto a pruebas de fairness.
 
 class_name GarrisonSystem
-extends RefCounted
+extends Node
 
 # ----------------------------------------------------------------
 # Estado de Garrisons
@@ -92,10 +92,10 @@ func causes_engagement(pos: Vector2i, unit_player_id: int, elevation_map: Dictio
 	var g := get_garrison_at(pos)
 	if g == {}:
 		return false
-	var g_player := g["owner_player_id"]
+	var g_player: int = int(g["owner_player_id"])
 	if g_player == unit_player_id:
 		return false  # mismo jugador, no causa Engagement
-	var g_elev := elevation_map[_hash(pos)] if elevation_map.has(_hash(pos)) else 0
+	var g_elev: int = int(elevation_map[_hash(pos)]) if elevation_map.has(_hash(pos)) else 0
 	return g_elev == unit_elevation
 
 # ----------------------------------------------------------------

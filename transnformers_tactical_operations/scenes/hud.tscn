@@ -1,152 +1,116 @@
-[gd_scene load_steps=5 format=3 uid="uid_hud_001"]
+[gd_scene load_steps=2 format=3 uid="uid_hud_001"]
 
 [ext_resource type="Script" path="res://scripts/hud.gd" id="1"]
 
 [node name="HUD" type="Control"]
-script = ExtResource("1")
-anchors_preset = 7
-layout_preset = 1074
-anchor_left = 0.0
-anchor_top = 0.0
+layout_mode = 3
+anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-size = Vector2(1280, 720)
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1")
 
 [node name="Background" type="ColorRect" parent="."]
-anchors_preset = 7
-layout_preset = 1074
-anchor_left = 0.0
-anchor_top = 0.0
+layout_mode = 1
+anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-margin_left = 0.0
-margin_top = 0.0
-margin_right = 0.0
-margin_bottom = 0.0
+grow_horizontal = 2
+grow_vertical = 2
 color = Color(0, 0, 0, 0.4)
 
-[node name="HBoxContainer" type="HBoxContainer" parent="."]
-anchors_preset = 7
-layout_preset = 1074
-anchor_left = 0.0
-anchor_top = 0.0
+[node name="MarginContainer" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-margin_left = 20.0
-margin_top = 20.0
-margin_right = 20.0
-margin_bottom = 20.0
-size_flags_vertical = 1
+offset_left = 20.0
+offset_top = 20.0
+offset_right = -20.0
+offset_bottom = -20.0
+grow_horizontal = 2
+grow_vertical = 2
 
-[node name="PlayerAContainer" type="VBoxContainer" parent="HBoxContainer"]
-size_flags_horizontal = 1
+[node name="HBoxContainer" type="HBoxContainer" parent="MarginContainer"]
+layout_mode = 2
+size_flags_vertical = 0
 
-[node name="LabelA" type="Label" parent="HBoxContainer/VBoxContainer"]
-text = "JUGADOR A"
-size_flags_horizontal = 3
-size_flags_vertical = 1
-custom_minimum_size = Vector2(200, 30)
-align = 1
-valign = 1
-font_size = 24
+[node name="PlayerAContainer" type="VBoxContainer" parent="MarginContainer/HBoxContainer"]
+custom_minimum_size = Vector2(220, 0)
+layout_mode = 2
+
+[node name="LabelA" type="Label" parent="MarginContainer/HBoxContainer/PlayerAContainer"]
 modulate = Color(0.4, 0.4, 1, 1)
+layout_mode = 2
+text = "JUGADOR A"
+horizontal_alignment = 1
 
-[node name="VPA" type="Label" parent="HBoxContainer/VBoxContainer"]
+[node name="VPA" type="Label" parent="MarginContainer/HBoxContainer/PlayerAContainer"]
+layout_mode = 2
 text = "VP: 0"
-size_flags_horizontal = 3
-custom_minimum_size = Vector2(200, 30)
-align = 1
-valign = 1
-font_size = 28
-modulate = Color(1, 1, 1, 1)
+horizontal_alignment = 1
 
-[node name="StatusA" type="Label" parent="HBoxContainer/VBoxContainer"]
-text = "ESPERANDO..."
-size_flags_horizontal = 3
-size_flags_vertical = 1
-custom_minimum_size = Vector2(200, 30)
-align = 1
-valign = 1
-font_size = 20
+[node name="StatusA" type="Label" parent="MarginContainer/HBoxContainer/PlayerAContainer"]
 modulate = Color(0.8, 0.8, 0.8, 1)
+layout_mode = 2
+text = "ESPERANDO..."
+horizontal_alignment = 1
 
-[node name="CenterPanel" type="VBoxContainer" parent="HBoxContainer"]
+[node name="CenterPanel" type="VBoxContainer" parent="MarginContainer/HBoxContainer"]
+layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="CenterLabel" type="Label" parent="HBoxContainer/VBoxContainer"]
-text = "TIMELINE"
-size_flags_horizontal = 3
-size_flags_vertical = 1
-custom_minimum_size = Vector2(200, 40)
-align = 1
-valign = 1
-font_size = 24
+[node name="CenterLabel" type="Label" parent="MarginContainer/HBoxContainer/CenterPanel"]
 modulate = Color(1, 1, 0, 1)
+layout_mode = 2
+text = "TIMELINE"
+horizontal_alignment = 1
 
-[node name="TimelineLabel" type="Label" parent="HBoxContainer/VBoxContainer"]
+[node name="TimelineLabel" type="Label" parent="MarginContainer/HBoxContainer/CenterPanel"]
+layout_mode = 2
 text = "ESPACIO: 0 | FASE: 1"
-size_flags_horizontal = 3
-size_flags_vertical = 1
-custom_minimum_size = Vector2(200, 30)
-align = 1
-valign = 1
-font_size = 32
-modulate = Color(1, 1, 1, 1)
+horizontal_alignment = 1
 
-[node name="ActiveUnitLabel" type="Label" parent="HBoxContainer/VBoxContainer"]
+[node name="ActiveUnitLabel" type="Label" parent="MarginContainer/HBoxContainer/CenterPanel"]
+modulate = Color(0.8, 0.8, 0.8, 1)
+layout_mode = 2
 text = "Unidad: --"
-size_flags_horizontal = 3
-size_flags_vertical = 1
-custom_minimum_size = Vector2(200, 30)
-align = 1
-valign = 1
-font_size = 20
-modulate = Color(0.8, 0.8, 0.8, 1)
+horizontal_alignment = 1
 
-[node name="PlayerBContainer" type="VBoxContainer" parent="HBoxContainer"]
-size_flags_horizontal = 1
+[node name="PlayerBContainer" type="VBoxContainer" parent="MarginContainer/HBoxContainer"]
+custom_minimum_size = Vector2(220, 0)
+layout_mode = 2
 
-[node name="LabelB" type="Label" parent="HBoxContainer/VBoxContainer"]
-text = "JUGADOR B"
-size_flags_horizontal = 3
-size_flags_vertical = 1
-custom_minimum_size = Vector2(200, 30)
-align = 1
-valign = 1
-font_size = 24
+[node name="LabelB" type="Label" parent="MarginContainer/HBoxContainer/PlayerBContainer"]
 modulate = Color(1, 0.2, 0.2, 1)
+layout_mode = 2
+text = "JUGADOR B"
+horizontal_alignment = 1
 
-[node name="VPB" type="Label" parent="HBoxContainer/VBoxContainer"]
+[node name="VPB" type="Label" parent="MarginContainer/HBoxContainer/PlayerBContainer"]
+layout_mode = 2
 text = "VP: 0"
-size_flags_horizontal = 3
-custom_minimum_size = Vector2(200, 30)
-align = 1
-valign = 1
-font_size = 28
-modulate = Color(1, 1, 1, 1)
+horizontal_alignment = 1
 
-[node name="StatusB" type="Label" parent="HBoxContainer/VBoxContainer"]
-text = "ESPERANDO..."
-size_flags_horizontal = 3
-size_flags_vertical = 1
-custom_minimum_size = Vector2(200, 30)
-align = 1
-valign = 1
-font_size = 20
+[node name="StatusB" type="Label" parent="MarginContainer/HBoxContainer/PlayerBContainer"]
 modulate = Color(0.8, 0.8, 0.8, 1)
+layout_mode = 2
+text = "ESPERANDO..."
+horizontal_alignment = 1
 
-[node name="BottomPanel" type="HBoxContainer" parent="HBoxContainer"]
-size_flags_horizontal = 3
-size_flags_vertical = 1
+[node name="BottomPanel" type="HBoxContainer" parent="MarginContainer"]
+layout_mode = 2
+size_flags_vertical = 8
 alignment = 2
 
-[node name="BtnMenu" type="Button" parent="HBoxContainer/VBoxContainer"]
-text = "MENÚ"
-size_flags_horizontal = 1
+[node name="BtnMenu" type="Button" parent="MarginContainer/BottomPanel"]
 custom_minimum_size = Vector2(120, 40)
+layout_mode = 2
+text = "MENÚ"
 
-[node name="BtnEndTurn" type="Button" parent="HBoxContainer/VBoxContainer"]
-text = "FIN DE TURNO"
-size_flags_horizontal = 1
+[node name="BtnEndTurn" type="Button" parent="MarginContainer/BottomPanel"]
 custom_minimum_size = Vector2(150, 40)
+layout_mode = 2
 disabled = true
+text = "FIN DE TURNO"

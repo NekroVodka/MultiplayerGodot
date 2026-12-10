@@ -1,9 +1,11 @@
 class_name CombatManager
-extends RefCounted
+extends Node
 
 # ----------------------------------------------------------------
 # Referencias
 # ----------------------------------------------------------------
+
+@export var combat_result_scene: PackedScene
 
 var board_manager: BoardManager
 var game_state: GameState
@@ -15,6 +17,11 @@ var garrison_system: GarrisonSystem
 var status_effects: StatusEffects
 var ability_system: AbilitySystem
 var rng: RandomNumberGenerator
+var combat_manager: CombatManager
+var tactics_deck: TacticsDeck
+var tactics_deck_a: TacticsDeck
+var tactics_deck_b: TacticsDeck
+var cards_played_this_activation: Dictionary = {}
 
 # ----------------------------------------------------------------
 # Referencias
@@ -53,6 +60,10 @@ func set_tactics_decks(deck_a: TacticsDeck, deck_b: TacticsDeck) -> void:
 	tactics_deck_a = deck_a
 	tactics_deck_b = deck_b
 
+func _on_combat_ended() -> void:
+	# Placeholder: se conecta desde CombatResult
+	pass
+
 # ----------------------------------------------------------------
 # Jugar cartas Command durante activación
 # ----------------------------------------------------------------
@@ -82,7 +93,7 @@ func play_command_card(player_id: int, card_id: String, unit_id: String) -> bool
 		return false
 
 	# Verificar que es tipo COMMAND
-	if card.effect_type != TacticsCard.EffectType.COMMAND:
+	if card.effect_type != 0:
 		return false
 
 	# Verificar restricciones de Signature Tag y Trait
@@ -130,7 +141,7 @@ func play_response_card(player_id: int, card_id: String, trigger_timing: int, co
 		return false
 
 	# Verificar que es tipo RESPONSE
-	if card.effect_type != TacticsCard.EffectType.RESPONSE:
+	if card.effect_type != 1:
 		return false
 
 	# Verificar que el momento de uso coincide

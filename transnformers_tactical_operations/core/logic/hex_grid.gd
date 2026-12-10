@@ -68,20 +68,20 @@ func world_to_axial(position: Vector3, hex_size: float = HEX_SIZE) -> Vector2i:
 # Redondea coordenadas fraccionales axiales a la coordenada entera más cercana.
 # Algoritmo estándar de redondeo de coordenadas axiales.
 func _axial_round(v: Vector2) -> Vector2i:
-	var q := round(v.x)
-	var r := round(v.y)
-	var s := round(-v.x - v.y)
+	var q: int = round(v.x)
+	var r: int = round(v.y)
+	var s: int = round(-v.x - v.y)
 
-	var q_diff := abs(q - v.x)
-	var r_diff := abs(r - v.y)
-	var s_diff := abs(s - (-v.x - v.y))
+	var q_diff: float = abs(q - v.x)
+	var r_diff: float = abs(r - v.y)
+	var s_diff: float = abs(s - (-v.x - v.y))
 
 	if q_diff > r_diff and q_diff > s_diff:
-		q := -r - s
+		q = -r - s
 	elif r_diff > s_diff:
-		r := -q - s
+		r = -q - s
 	else:
-		s := -q - r
+		s = -q - r
 
 	return Vector2i(q, r)
 
@@ -90,8 +90,8 @@ func _axial_round(v: Vector2) -> Vector2i:
 func get_map_hexes(map_radius: int = MAP_RADIUS) -> Array[Vector2i]:
 	var result := []
 	for q in range(-map_radius, map_radius + 1):
-		var r_min := max(-map_radius, -q - map_radius)
-		var r_max := min(map_radius, -q + map_radius)
+		var r_min: int = max(-map_radius, -q - map_radius)
+		var r_max: int = min(map_radius, -q + map_radius)
 		for r in range(r_min, r_max + 1):
 			result.append(Vector2i(q, r))
 	return result

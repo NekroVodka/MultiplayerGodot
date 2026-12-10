@@ -10,7 +10,7 @@
 # Estado: v0.1 — placeholder, sujeto a pruebas de fairness.
 
 class_name StatusEffects
-extends RefCounted
+extends Node
 
 # ----------------------------------------------------------------
 # Tipos de estado

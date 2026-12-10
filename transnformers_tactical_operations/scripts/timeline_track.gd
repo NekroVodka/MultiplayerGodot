@@ -31,8 +31,8 @@ func _ready() -> void:
 	panel_b = get_node("HBoxContainer/PanelB/VBoxContainer/PanelContainer")
 	grid_a = panel_a.get_node("GridContainer")
 	grid_b = panel_b.get_node("GridContainer")
-	current_space_label_a = panel_a.get_node("CurrentSpaceLabel")
-	current_space_label_b = panel_b.get_node("CurrentSpaceLabel")
+	current_space_label_a = get_node("HBoxContainer/PanelA/VBoxContainer/CurrentSpaceLabel")
+	current_space_label_b = get_node("HBoxContainer/PanelB/VBoxContainer/CurrentSpaceLabel")
 	next_turn_button = get_node("Button")
 
 	next_turn_button.pressed.connect(_on_next_turn_pressed)
@@ -71,8 +71,8 @@ func place_token(player_id: int, unit_id: String, space_index: int) -> void:
 	token.modulate = color
 
 	# Apilar tokens en el mismo espacio
-	var existing := tokens_dict[space_index] if tokens_dict.has(space_index) else []
-	var y_offset := existing.size() * 8.0
+	var existing: Array = tokens_dict[space_index] if tokens_dict.has(space_index) else []
+	var y_offset: float = existing.size() * 8.0
 	token.position = Vector2(space_width / 2, 2 + y_offset)
 	token.size = Vector2(space_width - 4, space_height - 4)
 
@@ -89,7 +89,7 @@ func move_token(player_id: int, unit_id: String, from_space: int, to_space: int)
 	if not tokens_dict.has(from_space):
 		return
 
-	var token_list := tokens_dict[from_space]
+	var token_list: Array = tokens_dict[from_space]
 	var token_index := -1
 	for i in range(token_list.size()):
 		if token_list[i].name == "Token_%s" % unit_id:
@@ -99,7 +99,8 @@ func move_token(player_id: int, unit_id: String, from_space: int, to_space: int)
 	if token_index == -1:
 		return
 
-	var token := token_list.remove_at(token_index)
+	var token: Node = token_list[token_index]
+	token_list.remove_at(token_index)
 
 	if token_list.is_empty():
 		tokens_dict.erase(from_space)
@@ -108,8 +109,8 @@ func move_token(player_id: int, unit_id: String, from_space: int, to_space: int)
 		tokens_dict[to_space] = []
 
 	var space_node := grid.get_child(to_space)
-	var existing := tokens_dict[to_space]
-	var y_offset := existing.size() * 8.0
+	var existing: Array = tokens_dict[to_space]
+	var y_offset: float = existing.size() * 8.0
 	token.position = Vector2(space_width / 2, 2 + y_offset)
 	token.size = Vector2(space_width - 4, space_height - 4)
 
@@ -123,7 +124,7 @@ func remove_token(player_id: int, unit_id: String, space_index: int) -> void:
 	if not tokens_dict.has(space_index):
 		return
 
-	var token_list := tokens_dict[space_index]
+	var token_list: Array = tokens_dict[space_index]
 	var token_index := -1
 	for i in range(token_list.size()):
 		if token_list[i].name == "Token_%s" % unit_id:
@@ -133,7 +134,8 @@ func remove_token(player_id: int, unit_id: String, space_index: int) -> void:
 	if token_index == -1:
 		return
 
-	var token := token_list.remove_at(token_index)
+	var token: Node = token_list[token_index]
+	token_list.remove_at(token_index)
 	token.queue_free()
 
 	if token_list.is_empty():
@@ -184,9 +186,9 @@ func get_unit_ids_at_space(player_id: int, space_index: int) -> Array[String]:
 	var result := []
 	var tokens := get_tokens_at_space(player_id, space_index)
 	for token in tokens:
-		var name := token.name
+		var name: String = token.name
 		if name.begins_with("Token_"):
-			result.append(name[6:])  # Remover "Token_" prefijo
+			result.append(name.substr(6))  # Remover "Token_" prefijo
 	return result
 
 func _on_next_turn_pressed() -> void:

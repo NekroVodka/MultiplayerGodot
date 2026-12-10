@@ -218,9 +218,9 @@ func get_unit_tl(unit_id: String) -> int:
 	var p := _find_player_of_unit(unit_id)
 	if p == null:
 		return -1
-	var tokens := p["timeline_tokens"]
+	var tokens: Dictionary = p["timeline_tokens"]
 	if tokens.has(unit_id):
-		return tokens[unit_id]
+		return int(tokens[unit_id])
 	return -1
 
 # Avanza el token de Timeline de una unidad por 'cost' espacios.
@@ -229,9 +229,9 @@ func advance_unit_tl(unit_id: String, cost: int) -> void:
 	var p := _find_player_of_unit(unit_id)
 	if p == null:
 		return
-	var tokens := p["timeline_tokens"]
-	var current := tokens[unit_id] if tokens.has(unit_id) else 0
-	var new_tl := (current + cost) % TIMELINE_SPACES
+	var tokens: Dictionary = p["timeline_tokens"]
+	var current: int = int(tokens[unit_id]) if tokens.has(unit_id) else 0
+	var new_tl: int = (current + cost) % TIMELINE_SPACES
 	tokens[unit_id] = new_tl
 	all_units[unit_id]["tl_current"] = new_tl
 
@@ -249,9 +249,9 @@ func _get_units_at_space(player_id: int, space_index: int) -> Array[String]:
 	var p := get_player(player_id)
 	if p == null:
 		return result
-	var tokens := p["timeline_tokens"]
+	var tokens: Dictionary = p["timeline_tokens"]
 	for unit_id in tokens.keys():
-		if tokens[unit_id] == space_index:
+		if int(tokens[unit_id]) == space_index:
 			result.append(unit_id)
 	return result
 
@@ -263,13 +263,13 @@ func _get_units_at_space(player_id: int, space_index: int) -> Array[String]:
 # 4. Si ningún jugador tiene unidades en este espacio, retorna "" (el juego debe avanzar el espacio).
 func get_next_activatable_unit() -> String:
 	# Buscar en el espacio actual del jugador activo
-	var candidate_ids := _get_units_at_space(current_player_id, current_timeline_space)
+	var candidate_ids := _get_units_at_space(active_player_id, current_timeline_space)
 	# Filtrar unidades que ya activaron en este espacio
 	candidate_ids = _filter_used_this_space(candidate_ids)
 
 	if candidate_ids.is_empty():
 		# Probar con el otro jugador en el mismo espacio
-		var other_player_id := 1 - current_player_id
+		var other_player_id: int = 1 - active_player_id
 		candidate_ids = _get_units_at_space(other_player_id, current_timeline_space)
 		candidate_ids = _filter_used_this_space(candidate_ids)
 		if not candidate_ids.is_empty():
@@ -294,9 +294,9 @@ func get_next_activatable_unit() -> String:
 
 # Filtra unidades que ya activaron en el espacio actual de Timeline.
 func _filter_used_this_space(candidate_ids: Array[String]) -> Array[String]:
-	var result := []
+	var result: Array[String] = []
 	var space_key := str(current_timeline_space)
-	var used := []
+	var used: Array[String] = []
 	if units_used_this_space.has(space_key):
 		used = units_used_this_space[space_key]
 	for unit_id in candidate_ids:
@@ -373,8 +373,8 @@ func defeat_unit(unit_id: String, victor_player_id: int) -> void:
 	all_units[unit_id]["defeated_this_activation"] = true
 
 	# El rival gana VP igual al valor de la unidad
-	var u := all_units[unit_id]
-	var vp_gain := u["vp"] if u.has("vp") else 0
+	var u: Dictionary = all_units[unit_id]
+	var vp_gain: int = int(u["vp"]) if u.has("vp") else 0
 	var victor := get_player(victor_player_id)
 	if victor != {}:
 		victor["vp_total"] = victor["vp_total"] + vp_gain
@@ -385,8 +385,8 @@ func prepare_redeploy(unit_id: String) -> bool:
 	if not all_units.has(unit_id):
 		return false
 
-	var u := all_units[unit_id]
-	var redeploy_count := u["redeploy_count"] if u.has("redeploy_count") else 0
+	var u: Dictionary = all_units[unit_id]
+	var redeploy_count: int = int(u["redeploy_count"]) if u.has("redeploy_count") else 0
 
 	if redeploy_count >= MAX_REDEPLOY_COUNT:
 		# La unidad ha alcanzado el límite de re-despiegues, queda derrotada permanentemente
@@ -414,13 +414,13 @@ func prepare_redeploy(unit_id: String) -> bool:
 func apply_damage(unit_id: String, damage: int) -> int:
 	if not all_units.has(unit_id):
 		return 0
-	var u := all_units[unit_id]
-	var remaining := damage
+	var u: Dictionary = all_units[unit_id]
+	var remaining: int = damage
 
 	# Primero escudos
-	var shield := u["shield"] if u.has("shield") else 0
+	var shield: int = int(u["shield"]) if u.has("shield") else 0
 	if shield > 0:
-		var absorbed := min(shield, remaining)
+		var absorbed: int = min(shield, remaining)
 		u["shield"] = shield - absorbed
 		remaining -= absorbed
 
@@ -437,7 +437,7 @@ func apply_damage(unit_id: String, damage: int) -> int:
 func grant_shield(unit_id: String, amount: int) -> void:
 	if not all_units.has(unit_id):
 		return
-	var current := all_units[unit_id]["shield"] if all_units[unit_id].has("shield") else 0
+	var current: int = int(all_units[unit_id]["shield"]) if all_units[unit_id].has("shield") else 0
 	all_units[unit_id]["shield"] = current + amount
 
 # ----------------------------------------------------------------
@@ -456,10 +456,10 @@ func contest_objective(unit_id: String, q: int, r: int) -> void:
 	var obj := get_objective_at(q, r)
 	if obj == {}:
 		return
-	var u := all_units[unit_id] if all_units.has(unit_id) else {}
+	var u: Dictionary = all_units[unit_id] if all_units.has(unit_id) else {}
 	if u == {}:
 		return
-	var player_id := u["player_id"]
+	var player_id: int = int(u["player_id"])
 	if not obj["contested_by"].has(unit_id):
 		obj["contested_by"].append(unit_id)
 
@@ -469,12 +469,12 @@ func resolve_objectives() -> void:
 	var hex_grid := HexGrid.new()
 
 	for obj in objectives:
-		var pos := obj["position"]
+		var pos: Vector2i = obj["position"]
 		var count_a := 0
 		var count_b := 0
 
 		for unit_id in obj["contested_by"]:
-			var u := all_units[unit_id] if all_units.has(unit_id) else {}
+			var u: Dictionary = all_units[unit_id] if all_units.has(unit_id) else {}
 			if u != {} and u["status"] == UnitStatus.DESPLEGADA:
 				var dist := hex_grid.hex_distance(u["position"], pos)
 				if dist <= 1:  # Sobre el objetivo o adyacente
@@ -501,8 +501,8 @@ func _game_over_check() -> void:
 		game_over = true
 		var p_a := get_player(PLAYER_A)
 		var p_b := get_player(PLAYER_B)
-		var vp_a := p_a["vp_total"] if p_a.has("vp_total") else 0
-		var vp_b := p_b["vp_total"] if p_b.has("vp_total") else 0
+		var vp_a: int = int(p_a["vp_total"]) if p_a.has("vp_total") else 0
+		var vp_b: int = int(p_b["vp_total"]) if p_b.has("vp_total") else 0
 		if vp_a > vp_b:
 			winner_id = PLAYER_A
 		elif vp_b > vp_a:
@@ -525,7 +525,7 @@ func _find_player_of_unit(unit_id: String) -> Dictionary:
 			for u in p["units"]:
 				if u["id"] == unit_id:
 					return p
-	return null
+	return {}
 
 # Devuelve un resumen legible del estado (para registro de combate / debug).
 func get_state_summary() -> String:

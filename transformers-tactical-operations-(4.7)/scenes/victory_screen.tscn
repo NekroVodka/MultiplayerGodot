@@ -1,0 +1,51 @@
+[gd_scene load_steps=2 format=3 uid="uid_victory_screen_001"]
+
+[ext_resource type="Script" path="res://scripts/victory_screen.gd" id="1"]
+
+[node name="VictoryScreen" type="Control"]
+script = ExtResource("1")
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 20
+offset_top = 20
+offset_right = 20
+offset_bottom = 20
+size = Vector2(500, 300)
+modulate = Color(1, 1, 1, 0.95)
+visible = false
+
+[node name="VBoxContainer" type="VBoxContainer" parent="."]
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="TitleLabel" type="Label" parent="VBoxContainer"]
+text = "¡VICTORIA!"
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(0, 50)
+
+[node name="WinnerLabel" type="Label" parent="VBoxContainer"]
+text = "Jugador X gana"
+size_flags_horizontal = 3
+
+[node name="ScoreContainer" type="HBoxContainer" parent="VBoxContainer"]
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(0, 40)
+alignment = 1
+
+[node name="ScoreA" type="Label" parent="ScoreContainer"]
+text = "Jugador A: 0 VP"
+size_flags_horizontal = 1
+
+[node name="ScoreB" type="Label" parent="ScoreContainer"]
+text = "Jugador B: 0 VP"
+size_flags_horizontal = 1
+
+[node name="HBoxContainer2" type="HBoxContainer" parent="VBoxContainer"]
+size_flags_horizontal = 3
+
+[node name="RestartButton" type="Button" parent="HBoxContainer2"]
+text = "Reiniciar partida"
+size_flags_horizontal = 1
+
+[node name="Spacer" type="Control" parent="HBoxContainer2"]
+size_flags_horizontal = 3

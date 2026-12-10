@@ -1,14 +1,14 @@
-[gd_scene load_steps=7 format=3 uid="uid_main_001"]
+[gd_scene format=3 uid="uid://lb57i6y6ihfo"]
 
-[ext_resource type="PackedScene" path="res://scenes/board.tscn" id="1"]
+[ext_resource type="PackedScene" uid="uid://br2lb4ptfhqae" path="res://scenes/board.tscn" id="1"]
 [ext_resource type="PackedScene" path="res://scenes/timeline_track.tscn" id="2"]
-[ext_resource type="PackedScene" path="res://scenes/combat_result.tscn" id="3"]
+[ext_resource type="PackedScene" uid="uid://bf0jcq3r0b842" path="res://scenes/combat_result.tscn" id="3"]
 [ext_resource type="PackedScene" path="res://scenes/victory_screen.tscn" id="4"]
 [ext_resource type="PackedScene" path="res://scenes/main_menu.tscn" id="5"]
-[ext_resource type="PackedScene" path="res://scenes/hud.tscn" id="6"]
-[ext_resource type="Script" path="res://scripts/main.gd" id="7"]
+[ext_resource type="PackedScene" uid="uid://dwvxenmobyde4" path="res://scenes/hud.tscn" id="6"]
+[ext_resource type="Script" uid="uid://cioy0jvain8hf" path="res://scripts/main.gd" id="7"]
 
-[node name="Main" type="Node"]
+[node name="Main" type="Node" unique_id=557618377]
 script = ExtResource("7")
 board_scene = ExtResource("1")
 timeline_track_scene = ExtResource("2")
