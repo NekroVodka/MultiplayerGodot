@@ -21,24 +21,27 @@ func _ready() -> void:
 func _input(event: InputEvent) -> void:
 	if event is InputEventMouseButton:
 		if event.button_index == MOUSE_BUTTON_RIGHT and event.pressed:
-			input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
+			Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
 		elif event.button_index == MOUSE_BUTTON_RIGHT and not event.pressed:
-			input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
+			Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
 
-	if event is InputEventMouseMotion and input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED:
+	if event is InputEventMouseMotion and Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED:
 		angle_h -= event.relative.x * rotation_speed * 0.1
 		angle_v -= event.relative.y * rotation_speed * 0.1
 		angle_v = clamp(angle_v, min_angle, max_angle)
 		_update_camera()
 
-	if event is InputEventMouseWheel:
-		distance -= event.factor_y * zoom_speed
+	if event is InputEventMouseButton:
+		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
+			distance -= zoom_speed
+		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			distance += zoom_speed
 		distance = clamp(distance, min_distance, max_distance)
 		_update_camera()
 
 func _update_camera() -> void:
-	var rad_h = deg_to_rad(angle_h)
-	var rad_v = deg_to_rad(angle_v)
+	var rad_h := deg_to_rad(angle_h)
+	var rad_v := deg_to_rad(angle_v)
 
 	var x := distance * sin(rad_h) * sin(rad_v)
 	var y := distance * cos(rad_v)

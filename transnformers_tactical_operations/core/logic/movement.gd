@@ -61,7 +61,7 @@ var movement_result_template: Dictionary = {
 #   occupied_hexes: Array de coordenadas ocupadas por otras unidades (no puede pasar ni terminar ahí)
 #   enemy_hexes: Array de coordenadas de enemigos (para Engagement)
 #   elevation_map: Diccionario { "q,r": nivel_elevacion } para calcular coste de ascenso
-#   terrain_map: Diccionario { "q,r": tipo_terreno } para penalidades de terreno (agua, escombros, impasable)
+#   terrain_map: Diccionario { "q,r": tipo_terreno } para penalidades de terreno
 #   unit_elevation: nivel de elevación actual de la unidad
 #
 # Retorna un diccionario con valid, path, cost_hexes, reason.
@@ -89,7 +89,7 @@ func validate_advance(
 		return result
 
 	# 3. No puede terminar en terreno impasable
-	var target_terrain := terrain_map.has(_hash(target)) ? terrain_map[_hash(target)] : TERRAIN_PLAIN
+	var target_terrain := terrain_map[_hash(target)] if terrain_map.has(_hash(target)) else TERRAIN_PLAIN
 	if target_terrain == TERRAIN_IMPASSABLE:
 		result["reason"] = "No se puede terminar en terreno impasable"
 		return result
@@ -108,29 +108,16 @@ func validate_advance(
 		result["reason"] = "No se pudo calcular ruta"
 		return result
 
-	# Verificar que ningún hex intermedio sea impasable
-	for i in range(1, path.size() - 1):
-		var mid_pos := path[i]
-		var mid_terrain := terrain_map.has(_hash(mid_pos)) ? terrain_map[_hash(mid_pos)] : TERRAIN_PLAIN
-		if mid_terrain == TERRAIN_IMPASSABLE:
-			result["reason"] = "No se puede atravesar terreno impasable en %d,%d" % [mid_pos.x, mid_pos.y]
-			return result
-
 	# Verificar Engagement en el hex de origen (afecta al movimiento iniciado)
 	var is_engaged := _is_engaged(origin, enemy_hexes, elevation_map, unit_elevation)
 	var movement_penalty := 0
 	if is_engaged:
 		movement_penalty = ENGAGED_MOVEMENT_PENALTY
 
-	# Calcular coste total en hexes considerando elevación, Engagement y terreno
+	# Calcular coste total en hexes considerando elevación y Engagement
 	var total_cost := 0
 	var current_pos := origin
 	var current_elevation := unit_elevation
-
-	# Penalidad por iniciar movimiento en agua o escombros (-1 hex de movimiento)
-	var origin_terrain := terrain_map.has(_hash(origin)) ? terrain_map[_hash(origin)] : TERRAIN_PLAIN
-	if origin_terrain == TERRAIN_WATER or origin_terrain == TERRAIN_DEBRIS:
-		total_cost += 1  # pierde un hexágono de movimiento
 
 	for i in range(1, path.size()):
 		var next_pos := path[i]
@@ -141,7 +128,7 @@ func validate_advance(
 
 		# Calcular coste de elevación para este paso
 		var step_cost := 1  # coste base de 1 hex
-		var next_elevation := elevation_map.has(_hash(next_pos)) ? elevation_map[_hash(next_pos)] : 0
+		var next_elevation := elevation_map[_hash(next_pos)] if elevation_map.has(_hash(next_pos)) else 0
 		if next_elevation > current_elevation:
 			step_cost += (next_elevation - current_elevation)  # +1 por nivel ascendido
 
@@ -191,7 +178,7 @@ func validate_dash(
 		return result
 
 	# No puede terminar en terreno impasable
-	var target_terrain := terrain_map.has(_hash(target)) ? terrain_map[_hash(target)] : TERRAIN_PLAIN
+	var target_terrain := terrain_map[_hash(target)] if terrain_map.has(_hash(target)) else TERRAIN_PLAIN
 	if target_terrain == TERRAIN_IMPASSABLE:
 		result["reason"] = "No se puede terminar en terreno impasable"
 		return result
@@ -209,7 +196,7 @@ func validate_dash(
 	# Verificar que ningún hex intermedio sea impasable
 	for i in range(1, path.size() - 1):
 		var mid_pos := path[i]
-		var mid_terrain := terrain_map.has(_hash(mid_pos)) ? terrain_map[_hash(mid_pos)] : TERRAIN_PLAIN
+		var mid_terrain := terrain_map[_hash(mid_pos)] if terrain_map.has(_hash(mid_pos)) else TERRAIN_PLAIN
 		if mid_terrain == TERRAIN_IMPASSABLE:
 			result["reason"] = "No se puede atravesar terreno impasable en %d,%d" % [mid_pos.x, mid_pos.y]
 			return result
@@ -219,8 +206,8 @@ func validate_dash(
 	var current_pos := origin
 	var current_elevation := unit_elevation
 
-	# Penalidad por iniciar Dash en agua o escombros (-1 hex de movimiento)
-	var origin_terrain := terrain_map.has(_hash(origin)) ? terrain_map[_hash(origin)] : TERRAIN_PLAIN
+	# Penalidad por iniciar movimiento en agua o escombros (-1 hex de movimiento)
+	var origin_terrain := terrain_map[_hash(origin)] if terrain_map.has(_hash(origin)) else TERRAIN_PLAIN
 	if origin_terrain == TERRAIN_WATER or origin_terrain == TERRAIN_DEBRIS:
 		total_cost += 1
 
@@ -231,7 +218,7 @@ func validate_dash(
 			return result
 
 		var step_cost := 1
-		var next_elevation := elevation_map.has(_hash(next_pos)) ? elevation_map[_hash(next_pos)] : 0
+		var next_elevation := elevation_map[_hash(next_pos)] if elevation_map.has(_hash(next_pos)) else 0
 		if next_elevation > current_elevation:
 			step_cost += (next_elevation - current_elevation)
 
@@ -254,12 +241,7 @@ func validate_dash(
 # ----------------------------------------------------------------
 
 # Devuelve true si la unidad en `position` está Engaged (adyacente a enemigo en misma elevación).
-func _is_engaged(
-	position: Vector2i,
-	enemy_hexes: Array[Vector2i],
-	elevation_map: Dictionary,
-	unit_elevation: int
-) -> bool:
+func _is_engaged(position: Vector2i, enemy_hexes: Array[Vector2i], elevation_map: Dictionary, unit_elevation: int) -> bool:
 	var hex_grid := HexGrid.new()
 	var neighbors := hex_grid.get_neighbors(position.x, position.y)
 
@@ -267,7 +249,7 @@ func _is_engaged(
 		if not enemy_hexes.has(neighbor):
 			continue
 		# Engagement solo si están en la misma elevación
-		var neighbor_elevation := elevation_map.has(_hash(neighbor)) ? elevation_map[_hash(neighbor)] : 0
+		var neighbor_elevation := elevation_map[_hash(neighbor)] if elevation_map.has(_hash(neighbor)) else 0
 		if neighbor_elevation == unit_elevation:
 			return true
 
@@ -285,10 +267,10 @@ func get_engaged_enemies(
 	var neighbors := hex_grid.get_neighbors(position.x, position.y)
 
 	for enemy in enemy_units:
-		var enemy_pos := enemy.has("position") ? enemy["position"] : Vector2i(-1, -1)
+		var enemy_pos := enemy["position"] if enemy.has("position") else Vector2i(-1, -1)
 		if not neighbors.has(enemy_pos):
 			continue
-		var enemy_elev := enemy.has("elevation") ? enemy["elevation"] : (elevation_map.has(_hash(enemy_pos)) ? elevation_map[_hash(enemy_pos)] : 0)
+		var enemy_elev := enemy["elevation"] if enemy.has("elevation") else (elevation_map[_hash(enemy_pos)] if elevation_map.has(_hash(enemy_pos)) else 0)
 		if enemy_elev == unit_elevation:
 			engaged.append(enemy)
 

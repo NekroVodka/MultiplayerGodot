@@ -19,7 +19,7 @@ func _ready() -> void:
 	hide()
 
 func show_victory(winner_id: int, vp_a: int, vp_b: int) -> void:
-	var winner_name := winner_id == GameState.PLAYER_A ? "Jugador A (Morado)" : "Jugador B (Rojo)"
+	var winner_name := "Jugador A (Morado)" if winner_id == GameState.PLAYER_A else "Jugador B (Rojo)"
 	title_label.text = "¡VICTORIA!"
 	winner_label.text = "%s gana la partida" % [winner_name]
 	score_a_label.text = "Jugador A: %d VP" % [vp_a]

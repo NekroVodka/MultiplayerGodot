@@ -5,7 +5,7 @@ signal clicked(axial_q: int, axial_r: int)
 signal hovered(axial_q: int, axial_r: int)
 signal unhovered(axial_q: int, axial_r: int)
 
-# Tipos de terreno (según reglas de Gundam Assemble y escenarios)
+# Tipos de terreno (debe coincidir con Movement.TerrainType)
 enum TerrainType { PLAIN, WATER, IMPASSABLE, ELEVATION_1, ELEVATION_2 }
 
 @export var axial_q: int = 0
@@ -19,7 +19,7 @@ var terrain_colors: Dictionary = {
 	TerrainType.WATER: Color(0.3, 0.6, 0.9, 1.0),
 	TerrainType.IMPASSABLE: Color(0.4, 0.4, 0.4, 1.0),
 	TerrainType.ELEVATION_1: Color(0.6, 0.5, 0.3, 1.0),
-	TerrainType.ELEVATION_2: Color(0.4, 0.35, 0.2, 1.0),
+	TerrainType.ELEVATION_2: Color(0.4, 0.35, 0.2, 1.0)
 }
 
 func _ready() -> void:
@@ -38,12 +38,13 @@ func _on_input_event_hover(camera: Camera3D, event: InputEvent, position: Vector
 func _apply_terrain_color() -> void:
 	var mesh := get_node("MeshInstance3D")
 	if mesh:
-		mesh.modulate = terrain_colors.has(terrain_type) ? terrain_colors[terrain_type] : Color(1, 1, 1, 1)
+		mesh.modulate = terrain_colors[terrain_type] if terrain_colors.has(terrain_type) else Color(1, 1, 1, 1)
 
 func set_highlight(enabled: bool, color: Color = Color(1, 1, 1, 1)) -> void:
 	var mesh := get_node("MeshInstance3D")
 	if mesh:
-		mesh.modulate = color if enabled else terrain_colors.has(terrain_type) ? terrain_colors[terrain_type] : Color(1, 1, 1, 1)
+		var base_color: Color = terrain_colors[terrain_type] if terrain_colors.has(terrain_type) else Color(1, 1, 1, 1)
+		mesh.modulate = color if enabled else base_color
 
 func is_passable() -> bool:
 	return terrain_type != TerrainType.IMPASSABLE

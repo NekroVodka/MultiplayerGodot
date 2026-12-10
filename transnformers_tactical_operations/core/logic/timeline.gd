@@ -68,14 +68,14 @@ func place_token(side: int, unit_id: String, position: int) -> void:
 # Avanza el token de una unidad por 'cost' espacios.
 # Si supera 9, se envuelve a 0 (continúa en siguiente phase).
 func advance_token(side: int, unit_id: String, cost: int) -> int:
-	var current := timeline_tokens[side].has(unit_id) ? timeline_tokens[side][unit_id] : 0
+	var current := timeline_tokens[side][unit_id] if timeline_tokens[side].has(unit_id) else 0
 	var new_pos := (current + cost) % TIMELINE_SPACES
 	timeline_tokens[side][unit_id] = new_pos
 	return new_pos
 
 # Devuelve la posición actual del token de una unidad.
 func get_token_position(side: int, unit_id: String) -> int:
-	return timeline_tokens[side].has(unit_id) ? timeline_tokens[side][unit_id] : -1
+	return timeline_tokens[side][unit_id] if timeline_tokens[side].has(unit_id) else -1
 
 # ----------------------------------------------------------------
 # Activación
@@ -106,7 +106,7 @@ func get_next_unit(side: int) -> String:
 
 	# Empate en el mismo espacio: el que actuó más recientemente actúa último.
 	# Por tanto, devolvemos el que NO actuó más recientemente (o el primero si no hay registro).
-	var last_actor := last_actor_by_space[side].has(str(min_tl)) ? last_actor_by_space[side][str(min_tl)] : ""
+	var last_actor := last_actor_by_space[side][str(min_tl)] if last_actor_by_space[side].has(str(min_tl)) else ""
 	for unit_id in candidate_ids:
 		if unit_id != last_actor:
 			return unit_id
@@ -140,7 +140,7 @@ func is_game_over() -> bool:
 func get_summary() -> String:
 	var summary := "Phase %d | Espacio %d\n" % [current_phase, current_space]
 	for side in [SIDE_PLAYER_A, SIDE_PLAYER_B]:
-		var side_name := side == SIDE_PLAYER_A ? "Jugador A (Morado)" : "Jugador B (Rojo)"
+		var side_name := "Jugador A (Morado)" if side == SIDE_PLAYER_A else "Jugador B (Rojo)"
 		summary += "  %s: " % [side_name]
 		var tokens := timeline_tokens[side]
 		if tokens.is_empty():

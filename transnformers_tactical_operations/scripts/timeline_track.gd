@@ -61,9 +61,9 @@ func set_current_space(space: int) -> void:
 	_update_current_space_display()
 
 func place_token(player_id: int, unit_id: String, space_index: int) -> void:
-	var grid := player_id == 0 ? grid_a : grid_b
-	var tokens_dict := player_id == 0 ? player_a_tokens : player_b_tokens
-	var color := player_id == 0 ? player_a_color : player_b_color
+	var grid := grid_a if player_id == 0 else grid_b
+	var tokens_dict := player_a_tokens if player_id == 0 else player_b_tokens
+	var color := player_a_color if player_id == 0 else player_b_color
 
 	var space_node := grid.get_child(space_index)
 	var token := token_scene.instantiate()
@@ -71,7 +71,7 @@ func place_token(player_id: int, unit_id: String, space_index: int) -> void:
 	token.modulate = color
 
 	# Apilar tokens en el mismo espacio
-	var existing := tokens_dict.has(space_index) ? tokens_dict[space_index] : []
+	var existing := tokens_dict[space_index] if tokens_dict.has(space_index) else []
 	var y_offset := existing.size() * 8.0
 	token.position = Vector2(space_width / 2, 2 + y_offset)
 	token.size = Vector2(space_width - 4, space_height - 4)
@@ -83,8 +83,8 @@ func place_token(player_id: int, unit_id: String, space_index: int) -> void:
 	tokens_dict[space_index].append(token)
 
 func move_token(player_id: int, unit_id: String, from_space: int, to_space: int) -> void:
-	var tokens_dict := player_id == 0 ? player_a_tokens : player_b_tokens
-	var grid := player_id == 0 ? grid_a : grid_b
+	var tokens_dict := player_a_tokens if player_id == 0 else player_b_tokens
+	var grid := grid_a if player_id == 0 else grid_b
 
 	if not tokens_dict.has(from_space):
 		return
@@ -117,8 +117,8 @@ func move_token(player_id: int, unit_id: String, from_space: int, to_space: int)
 	existing.append(token)
 
 func remove_token(player_id: int, unit_id: String, space_index: int) -> void:
-	var tokens_dict := player_id == 0 ? player_a_tokens : player_b_tokens
-	var grid := player_id == 0 ? grid_a : grid_b
+	var tokens_dict := player_a_tokens if player_id == 0 else player_b_tokens
+	var grid := grid_a if player_id == 0 else grid_b
 
 	if not tokens_dict.has(space_index):
 		return
@@ -140,8 +140,8 @@ func remove_token(player_id: int, unit_id: String, space_index: int) -> void:
 		tokens_dict.erase(space_index)
 
 func clear_all_tokens() -> void:
-	player_a_tokens.clear()
-	player_b_tokens.clear()
+	player_a_tokens = {}
+	player_b_tokens = {}
 	grid_a.get_children().clear()
 	grid_b.get_children().clear()
 	_build_timeline_grid(grid_a, 10)
@@ -163,8 +163,9 @@ func _highlight_space(grid: GridContainer, space_index: int, is_active: bool) ->
 	if not space_node:
 		return
 
+	# Remover highlight previo
 	for child in space_node.get_children():
-		if child is ColorRect and child.name == "CurrentSpaceHighlight":
+		if child.name == "CurrentSpaceHighlight":
 			child.queue_free()
 
 	if is_active:
@@ -176,8 +177,8 @@ func _highlight_space(grid: GridContainer, space_index: int, is_active: bool) ->
 		space_node.move_child(highlight, 0)
 
 func get_tokens_at_space(player_id: int, space_index: int) -> Array:
-	var tokens_dict := player_id == 0 ? player_a_tokens : player_b_tokens
-	return tokens_dict.has(space_index) ? tokens_dict[space_index].duplicate() : []
+	var tokens_dict := player_a_tokens if player_id == 0 else player_b_tokens
+	return tokens_dict[space_index] if tokens_dict.has(space_index) else []
 
 func get_unit_ids_at_space(player_id: int, space_index: int) -> Array[String]:
 	var result := []
@@ -185,7 +186,7 @@ func get_unit_ids_at_space(player_id: int, space_index: int) -> Array[String]:
 	for token in tokens:
 		var name := token.name
 		if name.begins_with("Token_"):
-			result.append(name[6:])
+			result.append(name[6:])  # Remover "Token_" prefijo
 	return result
 
 func _on_next_turn_pressed() -> void:
@@ -204,7 +205,7 @@ func _on_next_turn_pressed() -> void:
 			if next_unit_2 != "":
 				unit_ready_to_activate.emit(current_player_id, next_unit_2)
 			else:
-				# Seguir avanzando hasta encontrar una unidad o completar la phase
+				# Seguir avanzando hasta encontrar una unidad activable o completar la phase
 				for i in range(GameState.TIMELINE_SPACES):
 					set_current_space((current_space + 1) % GameState.TIMELINE_SPACES)
 					var next_unit_3 := game_state.get_next_activatable_unit()

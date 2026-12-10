@@ -29,28 +29,28 @@ func show_result(result: Dictionary) -> void:
 			child.queue_free()
 
 	# Mostrar dados
-	var dice_results := result["dice_results"] if result.has("dice_results") else []
+	var dice_results: Array = result["dice_results"] if result.has("dice_results") else []
 	for roll in dice_results:
 		var die := _create_die(roll)
 		dice_container.add_child(die)
 
 	# Mostrar estadísticas
-	var hits := result["hits"] if result.has("hits") else 0
-	var criticals := result["criticals"] if result.has("criticals") else 0
-	var damage := result["damage_dealt"] if result.has("damage_dealt") else 0
+	var hits: int = result["hits"] if result.has("hits") else 0
+	var criticals: int = result["criticals"] if result.has("criticals") else 0
+	var damage: int = result["damage_dealt"] if result.has("damage_dealt") else 0
 
 	hits_label.text = "Impactos: %d | Críticos: %d" % [hits, criticals]
 	damage_label.text = "Daño: %d" % damage
 
 	# Efecto crítico
-	var critical_effect := result["critical_effect"] if result.has("critical_effect") else ""
+	var critical_effect: String = result["critical_effect"] if result.has("critical_effect") else ""
 	if critical_effect != "":
-		critical_effect_label.text = "Crítico: %s" % critical_effect
+		critical_effect_label.text = "Crítico: %s" % [critical_effect]
 	else:
 		critical_effect_label.text = ""
 
 	# Razón
-	var reason := result["reason"] if result.has("reason") else ""
+	var reason: String = result["reason"] if result.has("reason") else ""
 	reason_label.text = reason
 
 	show()

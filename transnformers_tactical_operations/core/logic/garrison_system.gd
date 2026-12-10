@@ -43,10 +43,10 @@ func setup_garrisons(garrisons_data: Array[Dictionary]) -> void:
 	garrisons = []
 	for g in garrisons_data:
 		var g_data := {
-			"id": g.has("id") ? g["id"] : "",
-			"position": g.has("position") ? g["position"] : Vector2i(-1, -1),
-			"owner_player_id": g.has("owner_player_id") ? g["owner_player_id"] : -1,
-			"hp": g.has("hp") ? g["hp"] : 1,
+			"id": g["id"] if g.has("id") else "",
+			"position": g["position"] if g.has("position") else Vector2i(-1, -1),
+			"owner_player_id": g["owner_player_id"] if g.has("owner_player_id") else -1,
+			"hp": g["hp"] if g.has("hp") else 1,
 			"is_defeated": false,
 			"is_rescued": false
 		}
@@ -95,7 +95,7 @@ func causes_engagement(pos: Vector2i, unit_player_id: int, elevation_map: Dictio
 	var g_player := g["owner_player_id"]
 	if g_player == unit_player_id:
 		return false  # mismo jugador, no causa Engagement
-	var g_elev := elevation_map.has(_hash(pos)) ? elevation_map[_hash(pos)] : 0
+	var g_elev := elevation_map[_hash(pos)] if elevation_map.has(_hash(pos)) else 0
 	return g_elev == unit_elevation
 
 # ----------------------------------------------------------------

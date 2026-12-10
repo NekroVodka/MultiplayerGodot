@@ -41,7 +41,8 @@ func reset() -> void:
 func build_deck(card_ids: Array[String], squad_units: Array[Dictionary] = []) -> bool:
 	reset()
 
-	var all_cards := TacticsCard.new().get_all_tactics_cards()
+	var card_data := TacticsCard.new()
+	var all_cards := card_data.get_all_tactics_cards()
 	var seen_ids := Array[String]()
 
 	if card_ids.size() != 9:
@@ -56,13 +57,13 @@ func build_deck(card_ids: Array[String], squad_units: Array[Dictionary] = []) ->
 		seen_ids.append(card_id)
 
 		# Buscar la carta
-		var card := TacticsCard.new().get_tactic_card_by_id(card_id)
+		var card := card_data.get_tactic_card_by_id(card_id)
 		if card == null:
 			print("TacticsDeck: Carta no encontrada: %s" % [card_id])
 			return false
 
 		# Verificar restricciones de Signature Tag y Trait
-		if not TacticsCard.new().can_include_in_deck(card, squad_units):
+		if not card_data.can_include_in_deck(card, squad_units):
 			print("TacticsDeck: Carta %s no cumple restricciones de inclusión" % [card_id])
 			return false
 

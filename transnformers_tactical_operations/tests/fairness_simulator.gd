@@ -35,18 +35,8 @@ var simulation_stats: Dictionary = {
 
 # Ejecuta num_games partidas completas máquina contra máquina.
 # Ambos jugadores usan SimpleAI para tomar decisiones.
-# Parámetros:
-#   num_games: número de partidas a simular
-#   seed: semilla opcional para pruebas deterministas (fairness repetible)
 # Retorna un diccionario con las estadísticas agregadas.
-func run_simulation(num_games: int, seed: int = 0) -> Dictionary:
-	# Configurar generador aleatorio determinista si se provee semilla
-	var rng := RandomNumberGenerator.new()
-	if seed > 0:
-		rng.randomize(seed)
-	else:
-		rng.randomize()
-
+func run_simulation(num_games: int) -> Dictionary:
 	# Resetear estadísticas
 	simulation_stats["total_games"] = num_games
 	simulation_stats["player_a_wins"] = 0
@@ -78,18 +68,18 @@ func run_simulation(num_games: int, seed: int = 0) -> Dictionary:
 
 	for game_idx in range(num_games):
 		# Seleccionar squad aleatorio para cada jugador
-		var squad_a := squad_a_list[rng.randi_range(0, squad_a_list.size() - 1)]
-		var squad_b := squad_b_list[rng.randi_range(0, squad_b_list.size() - 1)]
+		var squad_a := squad_a_list[randi_range(0, squad_a_list.size() - 1)]
+		var squad_b := squad_b_list[randi_range(0, squad_b_list.size() - 1)]
 
 		# Obtener UnitData de cada unidad del squad
 		var units_a := _get_units_for_squad(squad_a, all_units)
 		var units_b := _get_units_for_squad(squad_b, all_units)
 
 		# Crear objetivos de la misión (2 objetivos, posiciones aleatorias válidas)
-		var mission_objectives := _generate_random_objectives(rng)
+		var mission_objectives := _generate_random_objectives()
 
 		# Ejecutar una partida
-		var game_result := _run_single_game(units_a, units_b, mission_objectives, rng)
+		var game_result := _run_single_game(units_a, units_b, mission_objectives)
 
 		# Acumular estadísticas
 		if game_result["winner_id"] == GameState.PLAYER_A:
@@ -124,10 +114,9 @@ func run_simulation(num_games: int, seed: int = 0) -> Dictionary:
 
 # Ejecuta una partida completa entre dos IA's simples.
 # Retorna un diccionario con el resultado de la partida.
-# Parámetros:
-#   rng: RandomNumberGenerator opcional para pruebas deterministas.
-func _run_single_game(units_a: Array[Dictionary], units_b: Array[Dictionary], mission_objectives: Array[Dictionary], rng: RandomNumberGenerator = null) -> Dictionary:
+func _run_single_game(units_a: Array[Dictionary], units_b: Array[Dictionary], mission_objectives: Array[Dictionary]) -> Dictionary:
 	var game_state := GameState.new()
+	var timeline := Timeline.new()
 	var movement := Movement.new()
 	var combat_validation := CombatValidation.new()
 	var combat_resolver := CombatResolver.new()
@@ -136,6 +125,14 @@ func _run_single_game(units_a: Array[Dictionary], units_b: Array[Dictionary], mi
 
 	# Setup inicial
 	game_state.setup_game(units_a, units_b, mission_objectives)
+
+	# Colocar tokens de Timeline en positions iniciales
+	for p in game_state.players:
+		var tokens := p["timeline_tokens"]
+		for unit_id in tokens.keys():
+			var pos := tokens[unit_id]
+			var side := p["id"]
+			timeline.place_token(side, unit_id, pos)
 
 	# Setup de objetivos
 	objectives.setup_objectives(mission_objectives)
@@ -153,34 +150,41 @@ func _run_single_game(units_a: Array[Dictionary], units_b: Array[Dictionary], mi
 	while not game_state.game_over and turns < max_turns:
 		turns += 1
 
-		# Obtener siguiente unidad activable (del Timeline de GameState)
+		# Obtener siguiente unidad activable (del Timeline global)
+		# En v0.1 simplificamos: alternamos por el Timeline de GameState
 		var next_unit_id := game_state.get_next_activatable_unit()
 		if next_unit_id == "":
-			# No hay más unidades activables en este espacio, avanzar Timeline
+			# No hay más unidades activables, avanzar Timeline
 			game_state.advance_timeline_space()
 			continue
 
 		var unit := game_state.get_unit(next_unit_id)
 		var player_id := unit["player_id"]
 
-		# Decidir acción de la unidad (IA simple para ambos jugadores)
+		# Determinar si es turno del jugador A o B según el Timeline
+		# En v0.1 usamos SimpleAI para ambos jugadores (máquina vs máquina)
+		var ai := SimpleAI.new()
+
+		# Decidir acción de la unidad
 		var action_result := _decide_ai_action(
-			game_state, movement, combat_validation, combat_resolver,
-			objectives, hex_grid, elevation_map, unit, rng
+			game_state, timeline, movement, combat_validation, combat_resolver,
+			objectives, hex_grid, elevation_map, unit, ai
 		)
 
 		total_damage += action_result["damage_dealt"]
 
-		# Avanzar Timeline después de la acción (una sola fuente de verdad: GameState)
+		# Avanzar Timeline después de la acción
 		var tl_cost := action_result["tl_cost"]
 		if tl_cost > 0:
+			var side := player_id
+			timeline.advance_token(side, next_unit_id, tl_cost)
 			game_state.advance_unit_tl(next_unit_id, tl_cost)
 
-		# Registrar activación en Timeline (para desempates)
-		game_state.record_activation(next_unit_id)
+		# Registrar activación en Timeline
+		timeline.record_activation(player_id, next_unit_id)
 
 		# Avanzar espacio de Timeline
-		var new_phase := game_state.advance_timeline_space()
+		var new_phase := timeline.advance_space()
 		if new_phase:
 			# Final de Phase: resolver objetivos y puntuación
 			objectives.resolve_objectives_phase(game_state)
@@ -212,10 +216,9 @@ func _run_single_game(units_a: Array[Dictionary], units_b: Array[Dictionary], mi
 
 # Decide la acción de una unidad usando una IA simple heurística.
 # Retorna un diccionario con: tl_cost, damage_dealt, action_type
-# Parámetros:
-#   rng: RandomNumberGenerator opcional para decisiones aleatorias deterministas.
 func _decide_ai_action(
 	game_state: GameState,
+	timeline: Timeline,
 	movement: Movement,
 	combat_validation: CombatValidation,
 	combat_resolver: CombatResolver,
@@ -223,7 +226,7 @@ func _decide_ai_action(
 	hex_grid: HexGrid,
 	elevation_map: Dictionary,
 	unit: Dictionary,
-	rng: RandomNumberGenerator
+	ai: SimpleAI
 ) -> Dictionary:
 	var result := {
 		"tl_cost": 0,
@@ -235,7 +238,7 @@ func _decide_ai_action(
 	var unit_pos := unit["position"]
 	var unit_player := unit["player_id"]
 	var unit_movement := unit["movement"]
-	var unit_elevation := elevation_map.has(_hash(unit_pos)) ? elevation_map[_hash(unit_pos)] : 0
+	var unit_elevation := elevation_map[_hash(unit_pos)] if elevation_map.has(_hash(unit_pos)) else 0
 
 	# Obtener unidades enemigas desplegadas
 	var enemy_player := 1 - unit_player
@@ -254,8 +257,7 @@ func _decide_ai_action(
 	if unit["status"] == GameState.UnitStatus.RESERVA:
 		var valid_deploy_hexes := _get_valid_deploy_hexes(unit_player, hex_grid, occupied_hexes)
 		if valid_deploy_hexes.size() > 0:
-			var deploy_idx := rng != null ? rng.randi_range(0, valid_deploy_hexes.size() - 1) : randi_range(0, valid_deploy_hexes.size() - 1)
-			var deploy_pos := valid_deploy_hexes[deploy_idx]
+			var deploy_pos := valid_deploy_hexes[randi_range(0, valid_deploy_hexes.size() - 1)]
 			game_state.deploy_unit(unit_id, deploy_pos.x, deploy_pos.y)
 			result["action_type"] = "deploy"
 			result["tl_cost"] = 0  # Despliegue no cuesta TL en v0.1 simplificado
@@ -263,6 +265,7 @@ func _decide_ai_action(
 		else:
 			# No hay hexes válidos para desplegar, pasar turno
 			result["tl_cost"] = 1
+			result["action_type"] = "pass"
 			return result
 
 	# La unidad está desplegada: decidir acción
@@ -315,11 +318,11 @@ func _try_ai_attack(
 	}
 
 	var unit_pos := unit["position"]
-	var unit_elev := elevation_map.has(_hash(unit_pos)) ? elevation_map[_hash(unit_pos)] : 0
+	var unit_elev := elevation_map[_hash(unit_pos)] if elevation_map.has(_hash(unit_pos)) else 0
 	var unit_player := unit["player_id"]
 
 	# Armas disponibles
-	var weapons := unit.has("weapons") ? unit["weapons"] : []
+	var weapons := unit["weapons"] if unit.has("weapons") else []
 	if weapons.is_empty():
 		return result
 
@@ -331,12 +334,12 @@ func _try_ai_attack(
 			continue
 		targets.append({
 			"position": enemy_pos,
-			"elevation": elevation_map.has(_hash(enemy_pos)) ? elevation_map[_hash(enemy_pos)] : 0,
+			"elevation": elevation_map[_hash(enemy_pos)] if elevation_map.has(_hash(enemy_pos)) else 0,
 			"player_id": enemy["player_id"]
 		})
 
 	for weapon in weapons:
-		var weapon_range := weapon.has("range") ? weapon["range"] : 1
+		var weapon_range := weapon["range"] if weapon.has("range") else 1
 		var valid_targets := combat_validation.get_valid_targets(
 			unit_pos, unit_elev, weapon_range, targets, unit_player, occupied_hexes, elevation_map
 		)
@@ -347,13 +350,13 @@ func _try_ai_attack(
 			var target_id := _find_unit_id_by_position(game_state, target["position"])
 
 			if target_id != "":
-				var accuracy_mod := target.has("accuracy_modifier") ? target["accuracy_modifier"] : 0
+				var accuracy_mod := target["accuracy_modifier"] if target.has("accuracy_modifier") else 0
 				var attack_result := combat_resolver.resolve_attack(
 					unit["id"], target_id, weapon, accuracy_mod, game_state
 				)
 
 				result["can_attack"] = true
-				result["tl_cost"] = weapon.has("tl_cost") ? weapon["tl_cost"] : 1
+				result["tl_cost"] = weapon["tl_cost"] if weapon.has("tl_cost") else 1
 				result["damage_dealt"] = attack_result["damage_dealt"]
 				return result
 
@@ -407,7 +410,8 @@ func _try_ai_move(
 	if best_pos != Vector2i(-1, -1):
 		# Validar el movimiento con movement.validate_advance
 		var validation := movement.validate_advance(
-			unit_pos, best_pos, unit_movement, occupied_hexes, enemy_hexes,
+			unit_pos, best_pos, unit_movement,
+			occupied_hexes, enemy_hexes,
 			elevation_map, unit_elevation
 		)
 		if validation["valid"]:
@@ -433,28 +437,23 @@ func _get_valid_deploy_hexes(player_id: int, hex_grid: HexGrid, occupied_hexes: 
 	return valid
 
 # Genera 2 objetivos en posiciones aleatorias válidas del mapa.
-# Parámetros:
-#   rng: RandomNumberGenerator opcional para pruebas deterministas.
-func _generate_random_objectives(rng: RandomNumberGenerator = null) -> Array[Dictionary]:
+func _generate_random_objectives() -> Array[Dictionary]:
 	var hex_grid := HexGrid.new()
 	var all_hexes := hex_grid.get_map_hexes()
 
-	var rand_index := func(max_val: int) -> int:
-		return rng != null ? rng.randi_range(0, max_val - 1) : randi_range(0, max_val - 1)
-
 	# Elegir 2 hexes distintos
-	var obj1 := all_hexes[rand_index(all_hexes.size())]
+	var obj1 := all_hexes[randi_range(0, all_hexes.size() - 1)]
 	var obj2 := Vector2i(-1, -1)
 	var attempts := 0
 	while attempts < 50:
-		var candidate := all_hexes[rand_index(all_hexes.size())]
+		var candidate := all_hexes[randi_range(0, all_hexes.size() - 1)]
 		if candidate != obj1 and hex_grid.hex_distance(obj1, candidate) >= 3:
 			obj2 = candidate
 			break
 		attempts += 1
 
 	if obj2 == Vector2i(-1, -1):
-		obj2 = all_hexes[(all_hexes.size() - 1)]
+		obj2 = all_hexes[all_hexes.size() - 1]
 
 	return [
 		{"id": "objective_1", "position": obj1, "vp_value": 2},
@@ -467,7 +466,7 @@ func _get_units_for_squad(squad: SquadData, all_units: Array[UnitData]) -> Array
 	for unit_id in squad.unit_ids:
 		var u := unit_data_lookup(all_units, unit_id)
 		if u != null:
-			result.append({
+			var u_dict := {
 				"id": u.unit_id,
 				"name": u.unit_name,
 				"player_id": -1,  # Se asignará en setup_game según el jugador
@@ -482,20 +481,26 @@ func _get_units_for_squad(squad: SquadData, all_units: Array[UnitData]) -> Array
 				"status": GameState.UnitStatus.RESERVA,
 				"position": Vector2i(-1, -1),
 				"energy": u.energy,
-				"weapons": [
-					{
-						"name": w.weapon_name,
-						"type": w.weapon_type,
-						"tl_cost": w.tl_cost,
-						"range": w.range,
-						"strength": w.strength,
-						"effect_normal": w.effect_normal,
-						"effect_critical": w.effect_critical
-					} for w in u.weapons
-				],
-				"abilities": [u.ability_id],
+				"weapons": [],
+				"abilities": u.abilities,
 				"defeated_this_activation": false
-			})
+			}
+			# Construir armas
+			var u_weapons := []
+			for w in u.weapons:
+				var w_dict := {
+					"name": w.weapon_name,
+					"type": w.weapon_type,
+					"tl_cost": w.tl_cost,
+					"range": w.range,
+					"strength": w.strength,
+					"effect_normal": w.effect_normal,
+					"effect_critical": w.effect_critical
+				}
+				u_weapons.append(w_dict)
+			u_dict["weapons"] = u_weapons
+			units_a.append(u_dict)
+
 	return result
 
 # Busca UnitData por ID en la lista.

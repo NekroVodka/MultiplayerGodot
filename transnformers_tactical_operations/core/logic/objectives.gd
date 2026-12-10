@@ -57,10 +57,10 @@ func setup_objectives(mission_objectives: Array[Dictionary]) -> void:
 
 	for obj in mission_objectives:
 		var o := {
-			"id": obj.has("id") ? obj["id"] : "",
-			"position": obj.has("position") ? obj["position"] : Vector2i(-1, -1),
+			"id": obj["id"] if obj.has("id") else "",
+			"position": obj["position"] if obj.has("position") else Vector2i(-1, -1),
 			"controller": -1,  # Neutral al inicio
-			"vp_value": obj.has("vp_value") ? obj["vp_value"] : 1,
+			"vp_value": obj["vp_value"] if obj.has("vp_value") else 1,
 			"contested_by": []
 		}
 		objectives.append(o)
@@ -145,7 +145,7 @@ func apply_phase_vp(game_state: GameState) -> void:
 	var vp_gained := calculate_phase_vp()
 
 	for player_id in [GameState.PLAYER_A, GameState.PLAYER_B]:
-		var vp := vp_gained.has(player_id) ? vp_gained[player_id] : 0
+		var vp := vp_gained[player_id] if vp_gained.has(player_id) else 0
 		if vp > 0:
 			var p := game_state.get_player(player_id)
 			if p != {}:
@@ -175,8 +175,8 @@ func check_victory(game_state: GameState) -> Dictionary:
 	var p_a := game_state.get_player(GameState.PLAYER_A)
 	var p_b := game_state.get_player(GameState.PLAYER_B)
 
-	var vp_a := p_a.has("vp_total") ? p_a["vp_total"] : 0
-	var vp_b := p_b.has("vp_total") ? p_b["vp_total"] : 0
+	var vp_a := p_a["vp_total"] if p_a.has("vp_total") else 0
+	var vp_b := p_b["vp_total"] if p_b.has("vp_total") else 0
 
 	result["vp_a"] = vp_a
 	result["vp_b"] = vp_b
@@ -229,7 +229,7 @@ func get_objectives_controlled_by(player_id: int) -> Array[Dictionary]:
 func get_summary() -> String:
 	var summary := "Objetivos:\n"
 	for obj in objectives:
-		var controller_name := obj["controller"] == -1 ? "Neutral" : (obj["controller"] == 0 ? "Jugador A" : "Jugador B")
+		var controller_name := "Neutral" if obj["controller"] == -1 else ("Jugador A" if obj["controller"] == 0 else "Jugador B")
 		summary += "  %s en %d,%d: controlado por %s (VP=%d)\n" % [
 			obj["id"], obj["position"].x, obj["position"].y, controller_name, obj["vp_value"]
 		]

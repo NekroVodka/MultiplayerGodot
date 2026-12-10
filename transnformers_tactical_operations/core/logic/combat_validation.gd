@@ -110,9 +110,9 @@ func _check_line_of_sight(
 
 		# Verificar bloqueo por elevación: si el hex intermedio está más alto
 		# que ambos extremos, bloquea la línea de visión
-		var mid_elev := elevation_map.has(_hash(mid)) ? elevation_map[_hash(mid)] : 0
-		var origin_elev := elevation_map.has(_hash(origin)) ? elevation_map[_hash(origin)] : 0
-		var target_elev := elevation_map.has(_hash(target)) ? elevation_map[_hash(target)] : 0
+		var mid_elev := elevation_map[_hash(mid)] if elevation_map.has(_hash(mid)) else 0
+		var origin_elev := elevation_map[_hash(origin)] if elevation_map.has(_hash(origin)) else 0
+		var target_elev := elevation_map[_hash(target)] if elevation_map.has(_hash(target)) else 0
 
 		var max_end_elev := max(origin_elev, target_elev)
 		if mid_elev > max_end_elev:
@@ -141,6 +141,7 @@ func _get_line_hexes(origin: Vector2i, target: Vector2i, hex_grid: HexGrid) -> A
 	return result
 
 # Redondea coordenadas fraccionales axiales a la coordenada entera más cercana.
+# Algoritmo estándar de redondeo de coordenadas axiales.
 func _axial_round(v: Vector2) -> Vector2i:
 	var q := round(v.x)
 	var r := round(v.y)
@@ -197,8 +198,8 @@ func get_valid_targets(
 	var hex_grid := HexGrid.new()
 
 	for target in targets:
-		var target_pos := target.has("position") ? target["position"] : Vector2i(-1, -1)
-		var target_player := target.has("player_id") ? target["player_id"] : -1
+		var target_pos := target["position"] if target.has("position") else Vector2i(-1, -1)
+		var target_player := target["player_id"] if target.has("player_id") else -1
 
 		# No atacar unidades propias
 		if target_player == attacker_player_id:
@@ -208,7 +209,7 @@ func get_valid_targets(
 		if not hex_grid.is_valid_hex(target_pos.x, target_pos.y):
 			continue
 
-		var target_elev := target.has("elevation") ? target["elevation"] : (elevation_map.has(_hash(target_pos)) ? elevation_map[_hash(target_pos)] : 0)
+		var target_elev := target["elevation"] if target.has("elevation") else (elevation_map[_hash(target_pos)] if elevation_map.has(_hash(target_pos)) else 0)
 
 		var validation := validate_attack(
 			attacker_pos,

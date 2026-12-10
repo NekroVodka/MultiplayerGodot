@@ -1,0 +1,112 @@
+[gd_scene load_steps=3 format=3 uid="uid_main_menu_001"]
+
+[ext_resource type="Script" path="res://scripts/main_menu.gd" id="1"]
+
+[node name="MainMenu" type="Control"]
+script = ExtResource("1")
+anchors_preset = 7
+layout_preset = 1074
+anchor_left = 0.0
+anchor_top = 0.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+margin_left = 0.0
+margin_top = 0.0
+margin_right = 0.0
+margin_bottom = 0.0
+size = Vector2(1280, 720)
+
+[node name="Background" type="ColorRect" parent="."]
+anchors_preset = 7
+layout_preset = 1074
+anchor_left = 0.0
+anchor_top = 0.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+margin_left = 0.0
+margin_top = 0.0
+margin_right = 0.0
+margin_bottom = 0.0
+color = Color(0.1, 0.1, 0.15, 1.0)
+
+[node name="VBoxContainer" type="VBoxContainer" parent="."]
+anchors_preset = 7
+layout_preset = 1074
+anchor_left = 0.0
+anchor_top = 0.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+margin_left = 0.0
+margin_top = 0.0
+margin_right = 0.0
+margin_bottom = 0.0
+size_flags_vertical = 3
+
+[node name="TitleContainer" type="VBoxContainer" parent="VBoxContainer"]
+size_flags_vertical = 3
+
+[node name="TitleLabel" type="Label" parent="TitleContainer"]
+text = "TRANSFORMERS"
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(0, 80)
+custom_maximum_size = Vector2(1000, 80)
+align = 1
+valign = 1
+font_size = 72
+modulate = Color(1, 1, 1, 1)
+
+[node name="SubtitleLabel" type="Label" parent="TitleContainer"]
+text = "TACTICAL SKIRMISH"
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(0, 40)
+custom_maximum_size = Vector2(1000, 40)
+align = 1
+valign = 1
+font_size = 36
+modulate = Color(0.8, 0.8, 1, 1)
+
+[node name="FactionContainer" type="HBoxContainer" parent="VBoxContainer"]
+alignment = 1
+
+[node name="FactionLabel" type="Label" parent="FactionContainer"]
+text = "FACTION:"
+size_flags_horizontal = 1
+
+[node name="FactionButton" type="Button" parent="FactionContainer"]
+text = "AUTOBOTS"
+size_flags_horizontal = 1
+pressed = true
+custom_minimum_size = Vector2(150, 40)
+
+[node name="FactionButtonB" type="Button" parent="FactionContainer"]
+text = "DECEPTICONS"
+size_flags_horizontal = 1
+custom_minimum_size = Vector2(150, 40)
+
+[node name="ButtonContainer" type="VBoxContainer" parent="VBoxContainer"]
+size_flags_vertical = 3
+alignment = 1
+
+[node name="BtnNewGame" type="Button" parent="ButtonContainer"]
+text = "NEW GAME"
+custom_minimum_size = Vector2(240, 60)
+
+[node name="BtnLoadGame" type="Button" parent="ButtonContainer"]
+text = "LOAD GAME"
+custom_minimum_size = Vector2(240, 60)
+disabled = true
+
+[node name="BtnOptions" type="Button" parent="ButtonContainer"]
+text = "OPTIONS"
+custom_minimum_size = Vector2(240, 60)
+
+[node name="BtnQuit" type="Button" parent="ButtonContainer"]
+text = "QUIT"
+custom_minimum_size = Vector2(240, 60)
+
+[node name="VersionLabel" type="Label" parent="VBoxContainer"]
+text = "v0.1 - Transformers Tactical Skirmish"
+size_flags_horizontal = 1
+align = 2
+valign = 2
+modulate = Color(0.5, 0.5, 0.6, 1.0)

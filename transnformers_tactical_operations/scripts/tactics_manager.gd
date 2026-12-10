@@ -19,7 +19,8 @@ extends RefCounted
 var board_manager: BoardManager
 var game_state: GameState
 var combat_manager: CombatManager
-var tactics_deck: TacticsDeck
+var tactics_deck_a: TacticsDeck  # Mazo del Jugador A
+var tactics_deck_b: TacticsDeck  # Mazo del Jugador B
 
 # Estado de cartas jugadas esta activación (por jugador)
 var cards_played_this_activation: Dictionary = {
@@ -49,8 +50,9 @@ func set_game_state(gs: GameState) -> void:
 func set_combat_manager(cm: CombatManager) -> void:
 	combat_manager = cm
 
-func set_tactics_deck(deck: TacticsDeck) -> void:
-	tactics_deck = deck
+func set_tactics_decks(deck_a: TacticsDeck, deck_b: TacticsDeck) -> void:
+	tactics_deck_a = deck_a
+	tactics_deck_b = deck_b
 
 # ----------------------------------------------------------------
 # Jugar cartas Command durante activación
@@ -58,8 +60,8 @@ func set_tactics_deck(deck: TacticsDeck) -> void:
 
 # Intenta jugar una carta Command durante la activación de una unidad.
 # Retorna true si se jugó exitosamente.
-func play_command_card(player_id: Int, card_id: String, unit_id: String) -> bool:
-	if not game_state or not board_manager or not tactics_deck:
+func play_command_card(player_id: int, card_id: String, unit_id: String) -> bool:
+	if not game_state or not board_manager or not tactics_deck_a:
 		return false
 
 	# Verificar que sea el turno de este jugador
@@ -103,7 +105,7 @@ func play_command_card(player_id: Int, card_id: String, unit_id: String) -> bool
 	return true
 
 # Verifica si se puede jugar una carta Command esta activación.
-func can_play_command_this_activation(player_id: Int) -> bool:
+func can_play_command_this_activation(player_id: int) -> bool:
 	if not cards_played_this_activation.has(player_id):
 		return true
 	return cards_played_this_activation[player_id].size() == 0
@@ -114,8 +116,8 @@ func can_play_command_this_activation(player_id: Int) -> bool:
 
 # Intenta jugar una carta Response en una ventana específica.
 # Retorna true si se jugó exitosamente.
-func play_response_card(player_id: Int, card_id: String, trigger_timing: Int, context: Dictionary) -> bool:
-	if not game_state or not tactics_deck:
+func play_response_card(player_id: int, card_id: String, trigger_timing: int, context: Dictionary) -> bool:
+	if not game_state or not tactics_deck_a:
 		return false
 
 	# Verificar que la carta está en la mano
@@ -142,9 +144,10 @@ func play_response_card(player_id: Int, card_id: String, trigger_timing: Int, co
 
 	# Pagar coste TL si tiene
 	if card.timeline_cost > 0:
-		var unit_id := context.has("unit_id") ? context["unit_id"] : ""
-		if unit_id != "" and not _pay_timeline_cost(unit_id, card.timeline_cost):
-			return false
+		var unit_id := context["unit_id"] if context.has("unit_id") else ""
+		if unit_id != "":
+			if not _pay_timeline_cost(unit_id, card.timeline_cost):
+				return false
 
 	# Jugar la carta
 	deck.play_card(card_id)
@@ -204,45 +207,45 @@ func _apply_response_effect(card: TacticsCard, context: Dictionary) -> void:
 # Efectos específicos de cartas (implementaciones básicas)
 # ----------------------------------------------------------------
 
-func _grant_strength_upgrade(unit_id: String, amount: Int) -> void:
+func _grant_strength_upgrade(unit_id: String, amount: int) -> void:
 	if not game_state:
 		return
 	var u := game_state.get_unit(unit_id)
 	if u != {}:
-		var current := u.has("strength_upgrade") ? u["strength_upgrade"] : 0
+		var current := u["strength_upgrade"] if u.has("strength_upgrade") else 0
 		u["strength_upgrade"] = current + amount
 		print("TacticsManager: %s gana +%d Strength Upgrade" % [unit_id, amount])
 
-func _grant_additional_move(unit_id: String, hexes: Int) -> void:
+func _grant_additional_move(unit_id: String, hexes: int) -> void:
 	if not board_manager:
 		return
 	print("TacticsManager: %s obtiene +%d hexes de movimiento adicional" % [unit_id, hexes])
 	# Esto se maneja en movement.validate_advance con un bonus temporal
 
-func _grant_shield_upgrade(unit_id: String, amount: Int) -> void:
+func _grant_shield_upgrade(unit_id: String, amount: int) -> void:
 	if not game_state:
 		return
 	var u := game_state.get_unit(unit_id)
 	if u != {}:
-		var current := u.has("shield_upgrade") ? u["shield_upgrade"] : 0
+		var current := u["shield_upgrade"] if u.has("shield_upgrade") else 0
 		u["shield_upgrade"] = current + amount
 		print("TacticsManager: %s gana +%d Shield Upgrade" % [unit_id, amount])
 
-func _grant_speed_upgrade(unit_id: String, amount: Int) -> void:
+func _grant_speed_upgrade(unit_id: String, amount: int) -> void:
 	if not game_state:
 		return
 	var u := game_state.get_unit(unit_id)
 	if u != {}:
-		var current := u.has("speed_upgrade") ? u["speed_upgrade"] : 0
+		var current := u["speed_upgrade"] if u.has("speed_upgrade") else 0
 		u["speed_upgrade"] = current + amount
 		print("TacticsManager: %s gana +%d Speed Upgrade" % [unit_id, amount])
 
-func _repair_damage(unit_id: String, amount: Int) -> void:
+func _repair_damage(unit_id: String, amount: int) -> void:
 	if not game_state:
 		return
 	var u := game_state.get_unit(unit_id)
 	if u != {}:
-		var new_hp := min(u["max_hp"], u["hp"] + amount)
+		var new_hp := max(0, u["hp"] + amount)
 		u["hp"] = new_hp
 		print("TacticsManager: %s repara %d HP (HP=%d/%d)" % [unit_id, amount, new_hp, u["max_hp"]])
 
@@ -262,16 +265,15 @@ func _apply_fracture_to_adjacent(unit_id: String) -> void:
 			print("TacticsManager: %s aplica Fracture a %s" % [unit_id, enemy["id"]])
 			# El estado Fracture se gestiona en StatusEffects (sub-tarea 7.3)
 
-func _grant_energy_if_rescued_garrisons(unit_id: String, amount: Int) -> void:
+func _grant_energy_if_rescued_garrisons(unit_id: String, amount: int) -> void:
 	if not game_state:
 		return
 	var u := game_state.get_unit(unit_id)
 	if u == {}:
 		return
-	# Verificar cuántas Garrisons ha rescatado esta unidad (simplificado: verificar en game_state)
-	var garrisons_rescued := u.has("garrisons_rescued") ? u["garrisons_rescued"] : 0
+	var garrisons_rescued := u["garrisons_rescued"] if u.has("garrisons_rescued") else 0
 	if garrisons_rescued >= 3:
-		var current_energy := u.has("energy") ? u["energy"] : 0
+		var current_energy := u["energy"] if u.has("energy") else 0
 		u["energy"] = current_energy + amount
 		print("TacticsManager: %s gana %d Energy (Hero's Might)" % [unit_id, amount])
 
@@ -291,26 +293,26 @@ func _apply_crimson_execution(unit_id: String) -> void:
 
 # --- Efectos de cartas Response ---
 
-func _apply_damage_bonus(context: Dictionary, amount: Int) -> void:
+func _apply_damage_bonus(context: Dictionary, amount: int) -> void:
 	print("TacticsManager: Strikethrough: +%d daño a este ataque" % [amount])
-	context["damage_bonus"] = (context.has("damage_bonus") ? context["damage_bonus"] : 0) + amount
+	context["damage_bonus"] = (context["damage_bonus"] if context.has("damage_bonus") else 0) + amount
 
-func _apply_damage_reduction_and_destroy_upgrade(context: Dictionary, amount: Int) -> void:
+func _apply_damage_reduction_and_destroy_upgrade(context: Dictionary, amount: int) -> void:
 	print("TacticsManager: Neutralize: -%d daño y destruir 1 Upgrade del atacante" % [amount])
-	context["damage_reduction"] = (context.has("damage_reduction") ? context["damage_reduction"] : 0) + amount
+	context["damage_reduction"] = (context["damage_reduction"] if context.has("damage_reduction") else 0) + amount
 	context["destroy_upgrade_attacker"] = true
 
-func _apply_strength_bonus_attack(context: Dictionary, amount: Int) -> void:
+func _apply_strength_bonus_attack(context: Dictionary, amount: int) -> void:
 	print("TacticsManager: Limiter Release: +%d Strength a este ataque" % [amount])
-	context["strength_bonus"] = (context.has("strength_bonus") ? context["strength_bonus"] : 0) + amount
+	context["strength_bonus"] = (context["strength_bonus"] if context.has("strength_bonus") else 0) + amount
 
-func _apply_damage_reduction(context: Dictionary, amount: Int) -> void:
+func _apply_damage_reduction(context: Dictionary, amount: int) -> void:
 	print("TacticsManager: Quick Block: -%d daño a este ataque" % [amount])
-	context["damage_reduction"] = (context.has("damage_reduction") ? context["damage_reduction"] : 0) + amount
+	context["damage_reduction"] = (context["damage_reduction"] if context.has("damage_reduction") else 0) + amount
 
-func _apply_strength_bonus_and_destroy_upgrades(context: Dictionary, amount: Int) -> void:
+func _apply_strength_bonus_and_destroy_upgrades(context: Dictionary, amount: int) -> void:
 	print("TacticsManager: Breaking Blow: +%d Strength y destruir 1 Upgrade de cada objetivo" % [amount])
-	context["strength_bonus"] = (context.has("strength_bonus") ? context["strength_bonus"] : 0) + amount
+	context["strength_bonus"] = (context["strength_bonus"] if context.has("strength_bonus") else 0) + amount
 	context["destroy_upgrades_targets"] = true
 
 func _apply_iron_blooded_tenacity(context: Dictionary) -> void:
@@ -327,7 +329,7 @@ func _apply_sacrificial_overload(context: Dictionary) -> void:
 # ----------------------------------------------------------------
 
 # Paga el coste TL de una carta.
-func _pay_timeline_cost(unit_id: String, cost: Int) -> bool:
+func _pay_timeline_cost(unit_id: String, cost: int) -> bool:
 	if not game_state:
 		return false
 	var current_tl := game_state.get_unit_tl(unit_id)
@@ -336,17 +338,18 @@ func _pay_timeline_cost(unit_id: String, cost: Int) -> bool:
 	return true
 
 # Obtiene el mazo de tácticas de un jugador.
-func get_player_deck(player_id: Int) -> TacticsDeck:
-	# Retorna el mazo de tácticas compartido (gestionado desde main.gd)
-	return tactics_deck
+func get_player_deck(player_id: int) -> TacticsDeck:
+	if player_id == GameState.PLAYER_A:
+		return tactics_deck_a
+	elif player_id == GameState.PLAYER_B:
+		return tactics_deck_b
+	return tactics_deck_a  # Fallback a mazo A
 
 # Obtiene las unidades de la escuadra de un jugador (para validar Signature Tag y Trait).
-func _get_squad_units(player_id: Int) -> Array[Dictionary]:
+func _get_squad_units(player_id: int) -> Array[Dictionary]:
 	if not game_state:
 		return []
 	var p := game_state.get_player(player_id)
 	if p == {}:
 		return []
-	return p.has("units") ? p["units"] : []
-
-
+	return p["units"] if p.has("units") else []

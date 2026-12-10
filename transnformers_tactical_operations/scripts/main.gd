@@ -3,15 +3,24 @@ extends Node
 @export var board_scene: PackedScene
 @export var timeline_track_scene: PackedScene
 @export var combat_result_scene: PackedScene
-@export var tactics_card_scene: PackedScene  # Escena de carta táctica para UI futura
+@export var victory_screen_scene: PackedScene
+@export var main_menu_scene: PackedScene
+@export var hud_scene: PackedScene
 
 var board_manager: BoardManager
 var timeline_track: TimelineTrack
 var game_state: GameState
 var combat_manager: CombatManager
 var tactics_manager: TacticsManager
-var tactics_deck: TacticsDeck
+var tactics_deck_a: TacticsDeck
+var tactics_deck_b: TacticsDeck
 var garrison_system: GarrisonSystem
+var status_effects: StatusEffects
+var ability_system: AbilitySystem
+var victory_screen: VictoryScreen
+var combat_result: CombatResult
+var main_menu: MainMenu
+var hud: HUD
 
 func _ready() -> void:
 	# Crear instancia de GameState (RefCounted, NO se agrega como hijo del árbol)
@@ -43,8 +52,10 @@ func _ready() -> void:
 	combat_manager.set_board_manager(board_manager)
 	combat_manager.set_game_state(game_state)
 
-	# Conectar board_manager con combat_manager para permitir ataques
-	board_manager.combat_manager = combat_manager
+	# Generador aleatorio determinista para pruebas de fairness
+	var rng := RandomNumberGenerator.new()
+	rng.randomize()
+	combat_manager.rng = rng
 
 	# Instanciar TacticsManager
 	tactics_manager = TacticsManager.new()
@@ -53,15 +64,52 @@ func _ready() -> void:
 	tactics_manager.set_game_state(game_state)
 	tactics_manager.set_combat_manager(combat_manager)
 
-	# Conectar board_manager con tactics_manager para cartas Command
-	board_manager.tactics_manager = tactics_manager
-	board_manager.tactics_deck = tactics_deck  # Se inicializará abajo
-
 	# Instanciar GarrisonSystem
 	garrison_system = GarrisonSystem.new()
 	add_child(garrison_system)
 	board_manager.garrison_system = garrison_system
 	combat_manager.garrison_system = garrison_system
+
+	# Instanciar StatusEffects
+	status_effects = StatusEffects.new()
+	add_child(status_effects)
+	board_manager.status_effects = status_effects
+	combat_manager.status_effects = status_effects
+
+	# Instanciar AbilitySystem
+	ability_system = AbilitySystem.new()
+	add_child(ability_system)
+	board_manager.ability_system = ability_system
+	combat_manager.ability_system = ability_system
+
+	# Conectar board_manager con tactics_manager para cartas Command
+	board_manager.tactics_manager = tactics_manager
+
+	# Instanciar CombatResult
+	combat_result = combat_result_scene.instantiate()
+	add_child(combat_result)
+	combat_result.combat_ended.connect(_on_combat_ended)
+	combat_result.hide()
+
+	# Instanciar VictoryScreen
+	victory_screen = victory_screen_scene.instantiate()
+	add_child(victory_screen)
+	victory_screen.restart_requested.connect(_on_restart_requested)
+	victory_screen.hide()
+
+	# Instanciar MainMenu
+	main_menu = main_menu_scene.instantiate()
+	add_child(main_menu)
+	# Conectar señales del menú
+	main_menu.new_game_requested.connect(_start_new_game)
+	main_menu.quit_requested.connect(get_tree().quit)
+
+	# Instanciar HUD (inicialmente oculto)
+	hud = hud_scene.instantiate()
+	add_child(hud)
+	hud.hide()
+	hud.set_game_state(game_state)
+	hud.set_board_manager(board_manager)
 
 	# Inicializar mazos de cartas tácticas para ambos jugadores
 	_init_tactics_decks()
@@ -117,7 +165,7 @@ func _ready() -> void:
 						"effect_critical": w.effect_critical
 					} for w in u.weapons
 				],
-				"abilities": [u.ability_id],
+				"abilities": u.abilities,
 				"defeated_this_activation": false
 			}
 			units_a.append(u_dict)
@@ -151,15 +199,16 @@ func _ready() -> void:
 						"effect_critical": w.effect_critical
 					} for w in u.weapons
 				],
-				"abilities": [u.ability_id],
+				"abilities": u.abilities,
 				"defeated_this_activation": false
 			}
 			units_b.append(u_dict)
 
 	# Crear objetivos de misión (2 objetivos)
+	# VP por objetivo configurado por escenario (ej. Sleeping Leviathan: 5 y 8 VP)
 	var mission_objectives := [
-		{"id": "objective_1", "position": Vector2i(0, 0), "vp_value": 2},
-		{"id": "objective_2", "position": Vector2i(2, 2), "vp_value": 2}
+		{"id": "objective_1", "position": Vector2i(0, 0), "vp_value": 5},
+		{"id": "objective_2", "position": Vector2i(2, 2), "vp_value": 8}
 	]
 
 	# Inicializar GameState
@@ -180,30 +229,14 @@ func _ready() -> void:
 	board_manager.initialize_timeline_from_game_state(game_state)
 
 	print("Juego inicializado. Timeline listo. Esperando activación de unidades.")
+	print("Menú principal visible. Seleccione facción y haga clic en NUEVA PARTIDA.")
 
-func _on_unit_ready_to_activate(player_id: int, unit_id: String) -> void:
-	if not board_manager or not game_state:
-		return
-
-	# No activar si no hay unit_id válido
-	if unit_id == "":
-		return
-
-	# Verificar que sea el turno de este jugador
-	if game_state.active_player_id != player_id:
-		print("No es el turno del jugador %d" % player_id)
-		return
-
-	# Activar la unidad (desplegar desde reserva si es necesario)
-	board_manager.on_unit_activated(unit_id)
-
-# Inicializar mazos de cartas tácticas para ambos jugadores
 func _init_tactics_decks() -> void:
-	# Crear un mazo de cartas tácticas para cada jugador
-	# Por ahora, ambos jugadores usan el mismo mazo base de datos
-	# En una implementación completa, cada jugador tendría su propio mazo personalizado
+	# Crear mazos separados para cada jugador (9 cartas cada uno)
+	tactics_deck_a = TacticsDeck.new()
+	tactics_deck_b = TacticsDeck.new()
 
-	# Mazo del Jugador A (9 cartas)
+	# Construir mazo del Jugador A
 	var deck_a_card_ids := [
 		"renewed_power",
 		"ghost_step",
@@ -216,7 +249,7 @@ func _init_tactics_decks() -> void:
 		"breaking_blow"
 	]
 
-	# Mazo del Jugador B (9 cartas)
+	# Construir mazo del Jugador B
 	var deck_b_card_ids := [
 		"renewed_power",
 		"ghost_step",
@@ -229,18 +262,51 @@ func _init_tactics_decks() -> void:
 		"field_engineers"
 	]
 
-	# Para simplificar, usamos un único mazo compartido de datos
-	# Cada jugador roba de este mazo común
-	tactics_deck = TacticsDeck.new()
-
-	# Construir el mazo con las cartas del Jugador A (se usará para ambos por ahora)
-	if not tactics_deck.build_deck(deck_a_card_ids, []):
-		print("main.gd: Error al construir el mazo de cartas tácticas")
+	if not tactics_deck_a.build_deck(deck_a_card_ids, []):
+		print("main.gd: Error al construir el mazo de cartas tácticas del Jugador A")
 		return
 
-	# Conectar el mazo al TacticsManager
-	tactics_manager.set_tactics_deck(tactics_deck)
+	if not tactics_deck_b.build_deck(deck_b_card_ids, []):
+		print("main.gd: Error al construir el mazo de cartas tácticas del Jugador B")
+		return
 
-	# Robar 3 cartas iniciales (regla oficial)
-	tactics_deck.draw_initial_hand()
-	print("main.gd: Mazos de cartas tácticas inicializados. Mano inicial: %d cartas" % [tactics_deck.get_hand_size()])
+	# Conectar ambos mazos al TacticsManager
+	tactics_manager.set_tactics_decks(tactics_deck_a, tactics_deck_b)
+
+	# Robar 3 cartas iniciales para cada jugador (regla oficial)
+	tactics_deck_a.draw_initial_hand()
+	tactics_deck_b.draw_initial_hand()
+	print("main.gd: Mazos de cartas tácticas inicializados. Mano A: %d cartas, Mano B: %d cartas" % [tactics_deck_a.get_hand_size(), tactics_deck_b.get_hand_size()])
+
+func _start_new_game() -> void:
+	# Ocultar menú, mostrar HUD y tablero
+	main_menu.hide()
+	hud.show()
+	board.show()
+	
+	# Actualizar HUD
+	hud.update_ui()
+	
+	print("Partida iniciada. Facción: %s" % main_menu.current_faction)
+
+func _on_unit_ready_to_activate(player_id: int, unit_id: String) -> void:
+	if not board_manager or not game_state:
+		return
+
+	# No activar si no hay unit_id válido
+	if unit_id == "":
+		return
+
+	# Verificar que sea el turno de este jugador
+	if game_state.active_player_id != player_id:
+		return
+
+	# Activar la unidad (desplegar desde reserva si es necesario)
+	board_manager.on_unit_activated(unit_id)
+	hud.update_ui()
+
+func _on_combat_ended() -> void:
+	hud.update_ui()
+
+func _on_restart_requested() -> void:
+	get_tree().reload_current_scene()

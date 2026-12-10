@@ -29,7 +29,7 @@ const NEIGHBORS: Array[Vector2i] = [
 	Vector2i(0, -1),  # Noroeste
 	Vector2i(-1, 0),  # Oeste
 	Vector2i(-1, 1),  # Suroeste
-	Vector2i(0, 1),   # Sureste
+	Vector2i(0, 1)    # Sureste
 ]
 
 # Devuelve las 6 coordenadas vecinas de un hexágono dado.

@@ -1,7 +1,7 @@
 # SquadData.gd
 # Sistema de grupos de 3 unidades cerradas (escuadras) para Transformers Tactical Skirmish.
 #
-# El juego se juega por grupos de 3 cerrados. Cada jugador elige un grupo predefinido,
+# El juego se juega por grupos de 3 cerrados (escuadras). Cada jugador elige un grupo predefinido,
 # no unidades sueltas. Ejemplos:
 #   - Grupo Seekers: Starscream, Thundercracker, Skywarp
 #   - Grupo Autobot clásico: Optimus Prime, Bumblebee, Ratchet
@@ -50,78 +50,78 @@ func get_all_squads() -> Array[SquadData]:
 	# ---------------- FACCIÓN A (Morado / Jugador) ----------------
 
 	# Grupo 1: Exploradores (movilidad alta)
-	result.append(SquadData.new(
-		p_squad_id = "squad_a_scouts",
-		p_squad_name = "Escuadrón Explorador A",
-		p_faction = "Faccion A",
-		p_unit_ids = [
+	result.append(SquadData.new({
+		"squad_id": "squad_a_scouts",
+		"squad_name": "Escuadrón Explorador A",
+		"faction": "Faccion A",
+		"unit_ids": [
 			"unit_a_scout_01",
 			"unit_a_scout_02",
 			"unit_a_scout_03"
 		]
-	))
+	}))
 
 	# Grupo 2: Pesados (resistencia y potencia)
-	result.append(SquadData.new(
-		p_squad_id = "squad_a_heavies",
-		p_squad_name = "Escuadrón Pesado A",
-		p_faction = "Faccion A",
-		p_unit_ids = [
+	result.append(SquadData.new({
+		"squad_id": "squad_a_heavies",
+		"squad_name": "Escuadrón Pesado A",
+		"faction": "Faccion A",
+		"unit_ids": [
 			"unit_a_heavy_01",
 			"unit_a_heavy_02",
 			"unit_a_heavy_03"
 		]
-	))
+	}))
 
 	# Grupo 3: Equilibrado (mezcla de roles)
-	result.append(SquadData.new(
-		p_squad_id = "squad_a_balanced",
-		p_squad_name = "Escuadrón Equilibrado A",
-		p_faction = "Faccion A",
-		p_unit_ids = [
+	result.append(SquadData.new({
+		"squad_id": "squad_a_balanced",
+		"squad_name": "Escuadrón Equilibrado A",
+		"faction": "Faccion A",
+		"unit_ids": [
 			"unit_a_scout_01",
 			"unit_a_heavy_01",
 			"unit_a_specialist_01"
 		]
-	))
+	}))
 
 	# ---------------- FACCIÓN B (Rojo / IA en single player) ----------------
 
 	# Grupo 1: Exploradores
-	result.append(SquadData.new(
-		p_squad_id = "squad_b_scouts",
-		p_squad_name = "Escuadrón Explorador B",
-		p_faction = "Faccion B",
-		p_unit_ids = [
+	result.append(SquadData.new({
+		"squad_id": "squad_b_scouts",
+		"squad_name": "Escuadrón Explorador B",
+		"faction": "Faccion B",
+		"unit_ids": [
 			"unit_b_scout_01",
 			"unit_b_scout_02",
 			"unit_b_scout_03"
 		]
-	))
+	}))
 
 	# Grupo 2: Pesados
-	result.append(SquadData.new(
-		p_squad_id = "squad_b_heavies",
-		p_squad_name = "Escuadrón Pesado B",
-		p_faction = "Faccion B",
-		p_unit_ids = [
+	result.append(SquadData.new({
+		"squad_id": "squad_b_heavies",
+		"squad_name": "Escuadrón Pesado B",
+		"faction": "Faccion B",
+		"unit_ids": [
 			"unit_b_heavy_01",
 			"unit_b_heavy_02",
 			"unit_b_heavy_03"
 		]
-	))
+	}))
 
 	# Grupo 3: Equilibrado
-	result.append(SquadData.new(
-		p_squad_id = "squad_b_balanced",
-		p_squad_name = "Escuadrón Equilibrado B",
-		p_faction = "Faccion B",
-		p_unit_ids = [
+	result.append(SquadData.new({
+		"squad_id": "squad_b_balanced",
+		"squad_name": "Escuadrón Equilibrado B",
+		"faction": "Faccion B",
+		"unit_ids": [
 			"unit_b_scout_01",
 			"unit_b_heavy_01",
 			"unit_b_specialist_01"
 		]
-	))
+	}))
 
 	return result
 

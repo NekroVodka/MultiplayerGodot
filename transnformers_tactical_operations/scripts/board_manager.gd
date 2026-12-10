@@ -31,12 +31,15 @@ var combat_manager: CombatManager
 var tactics_manager: TacticsManager
 var tactics_deck: TacticsDeck
 var garrison_system: GarrisonSystem
+var status_effects: StatusEffects
+var ability_system: AbilitySystem
 var victory_screen: VictoryScreen
 var terrain_map: Dictionary = {}  # {"q,r": tipo_terreno} para penalidades de movimiento
 
 var _hovered_tile: HexTile = null
 
 var reserve_units: Dictionary = {}  # {player_id: [unit_id, ...]} unidades en reserva sin token en tablero
+var phase_1_cards_drawn: bool = false  # ¿Ya se robaron las 3 cartas al final de Phase 1?
 
 func _ready() -> void:
 	hex_grid_logic = HexGrid.new()
@@ -172,19 +175,31 @@ func advance_timeline_for_unit(unit_id: String, tl_cost: int) -> void:
 	var player_id := _get_unit_player_id(unit_id)
 	var current_tl := game_state.get_unit_tl(unit_id)
 
-	var new_tl := (current_tl + tl_cost) % GameState.TIMELINE_SPACES
+	# Siempre avanzar al menos 1 espacio en el Timeline (incluso si el coste es 0)
+	# Esto evita que una unidad quede "varada" sin activarse nunca
+	var effective_tl_cost := max(1, tl_cost)
+	var new_tl := (current_tl + effective_tl_cost) % GameState.TIMELINE_SPACES
+
+	# Marcar unidad como usada en este espacio de Timeline
+	game_state.mark_unit_used_this_space(unit_id)
 
 	# Mover token visual en el TimelineTrack
 	timeline_track.move_token(player_id, unit_id, current_tl, new_tl)
 
-	# Actualizar GameState
+	# Actualizar GameState con el coste real
 	game_state.advance_unit_tl(unit_id, tl_cost)
 
-	# Alternar jugador usando game_state.active_player_id como fuente de verdad
-	var next_player := 1 - player_id
+	# Alternar jugador solo si hubo coste TL > 0 (Advance gratis no cambia de jugador)
 	var phase_before := game_state.current_phase
-	game_state.active_player_id = next_player
-	timeline_track.set_current_player(next_player)
+	var next_player := player_id
+	if tl_cost > 0:
+		next_player := 1 - player_id
+		game_state.active_player_id = next_player
+		timeline_track.set_current_player(next_player)
+
+	# Limpiar efectos de activación (Disarm, Slow, etc. duran una activación)
+	if status_effects:
+		status_effects.clear_activation_effects()
 
 	# Si no hay unidades activables en el espacio actual, avanzar espacio automáticamente
 	var next_unit := game_state.get_next_activatable_unit()
@@ -200,7 +215,7 @@ func advance_timeline_for_unit(unit_id: String, tl_cost: int) -> void:
 				# Volver a intentar obtener unidad activable
 				var next_unit_2 := game_state.get_next_activatable_unit()
 				if next_unit_2 != "":
-					timeline_track.unit_ready_to_activate.emit(next_player, next_unit_2)
+					timeline_track.unit_ready_to_activate.emit(game_state.active_player_id, next_unit_2)
 
 # Configurar marcadores visuales de objetivos en el tablero
 func setup_objective_markers(mission_objectives: Array[Dictionary]) -> void:
@@ -248,13 +263,13 @@ func _refresh_objective_visuals() -> void:
 
 	for obj in objectives:
 		var obj_id := obj["id"]
-		var marker := objective_markers.has(obj_id) ? objective_markers[obj_id] : null
+		var marker := objective_markers[obj_id] if objective_markers.has(obj_id) else null
 		if not marker:
 			continue
 
 		# Determinar controlador basado en vp_total o lógica de game_state
 		# Por simplicidad, usamos el controller almacenado en el objetivo si existe
-		var controller := obj.has("controller") ? obj["controller"] : -1
+		var controller := obj["controller"] if obj.has("controller") else -1
 
 		if controller == GameState.PLAYER_A:
 			marker.modulate = Color(0.4, 0.4, 1, 0.8)  # Azul = Jugador A
@@ -273,8 +288,8 @@ func score_phase_end() -> void:
 
 	# Sincronizar controladores de objetivos desde GameState a BoardManager
 	for gs_obj in game_state.objectives:
-		var gs_id := gs_obj.has("id") ? gs_obj["id"] : ""
-		var gs_controller := gs_obj.has("controller") ? gs_obj["controller"] : -1
+		var gs_id := gs_obj["id"] if gs_obj.has("id") else ""
+		var gs_controller := gs_obj["controller"] if gs_obj.has("controller") else -1
 		for bm_obj in objectives:
 			if bm_obj.has("id") and bm_obj["id"] == gs_id:
 				bm_obj["controller"] = gs_controller
@@ -282,8 +297,15 @@ func score_phase_end() -> void:
 
 	var p_a := game_state.get_player(GameState.PLAYER_A)
 	var p_b := game_state.get_player(GameState.PLAYER_B)
-	var vp_a := p_a.has("vp_total") ? p_a["vp_total"] : 0
-	var vp_b := p_b.has("vp_total") ? p_b["vp_total"] : 0
+	var vp_a := p_a["vp_total"] if p_a.has("vp_total") else 0
+	var vp_b := p_b["vp_total"] if p_b.has("vp_total") else 0
+
+	# Robar 3 cartas al final de Phase 1 (regla de Gundam Assemble)
+	if game_state.current_phase == 2 and not phase_1_cards_drawn:
+		if tactics_manager:
+			var drawn := tactics_manager.draw_phase_1_cards_for_both_players()
+			print("board_manager: Fase 1 terminada. Robadas %d cartas para Jugador A, %d para Jugador B" % [drawn.player_a, drawn.player_b])
+		phase_1_cards_drawn = true
 
 	# Actualizar marcadores visuales
 	_refresh_objective_visuals()
@@ -329,7 +351,7 @@ func remove_defeated_unit(unit_id: String) -> void:
 
 func _find_unit_id_at_position(pos: Vector2i) -> String:
 	if board_manager:
-		return board_manager.unit_positions.has("%d,%d" % [pos.x, pos.y]) ? board_manager.unit_positions["%d,%d" % [pos.x, pos.y]] : ""
+		return board_manager.unit_positions["%d,%d" % [pos.x, pos.y]] if board_manager.unit_positions.has("%d,%d" % [pos.x, pos.y]) else ""
 	return ""
 
 func on_unit_activated(unit_id: String) -> void:
@@ -359,8 +381,17 @@ func on_unit_activated(unit_id: String) -> void:
 				if game_state:
 					var u := game_state.get_unit(unit_id)
 					if u != {}:
-						speed_bonus = u.has("speed_upgrade") ? u["speed_upgrade"] : 0
+						speed_bonus = u["speed_upgrade"] if u.has("speed_upgrade") else 0
+
+				# Aplicar estado Slow: Advance = 0
+				var is_slowed := false
+				if status_effects and status_effects.has_effect(unit_id, StatusEffects.EffectType.SLOW):
+					is_slowed = true
+					status_effects.clear_unit_effects(unit_id)
+
 				var total_movement := base_movement + speed_bonus
+				if is_slowed:
+					total_movement = 0
 
 				for n in neighbors:
 					if not _is_hex_passable(n):
@@ -391,11 +422,21 @@ func _on_hex_clicked(q: int, r: int) -> void:
 	if combat_manager and combat_manager.selected_attacker_id != "":
 		var target_unit_id := _find_unit_id_at_position(target)
 		if target_unit_id != "":
-			# Verificar si es un objetivo de ataque válido
+			# Verificar si es un objetivo de ataque válido (unidad)
 			for t in combat_manager.valid_targets:
 				if t["position"] == target:
 					combat_manager.execute_attack(target_unit_id)
 					return
+		# Verificar si hay un Garrison enemigo en esta posición
+		if garrison_system:
+			var garrison := garrison_system.get_garrison_at(target)
+			if garrison != {} and garrison["owner_player_id"] != attacker["player_id"]:
+				# Verificar que sea un objetivo válido (en rango y línea de visión)
+				# Para simplificar, verificamos si está en los valid_targets del combat_manager
+				for t in combat_manager.valid_targets:
+					if t["position"] == target:
+						combat_manager.execute_attack(garrison["id"])
+						return
 
 	# 2. Movimiento normal de unidad seleccionada
 	if selected_unit_id != "":
@@ -447,8 +488,17 @@ func _select_unit(unit_id: String, q: int, r: int) -> void:
 	if game_state:
 		var u := game_state.get_unit(unit_id)
 		if u != {}:
-			speed_bonus = u.has("speed_upgrade") ? u["speed_upgrade"] : 0
+			speed_bonus = u["speed_upgrade"] if u.has("speed_upgrade") else 0
+
+	# Aplicar estado Slow: Advance = 0
+	var is_slowed := false
+	if status_effects and status_effects.has_effect(unit_id, StatusEffects.EffectType.SLOW):
+		is_slowed = true
+		status_effects.clear_unit_effects(unit_id)  # Slow se consume al usarse
+
 	var total_movement := base_movement + speed_bonus
+	if is_slowed:
+		total_movement = 0
 
 	# Calcular hexes válidos usando Movement.validate_advance()
 	var occupied_hexes := _get_occupied_hexes(exclude_unit_id: unit_id)
@@ -557,7 +607,7 @@ func place_unit(unit_id: String, q: int, r: int, player_id: int = GameState.PLAY
 	# Color por jugador para distinción visual
 	var mesh := token
 	if mesh is MeshInstance3D:
-		mesh.modulate = player_id == GameState.PLAYER_A ? Color(0.4, 0.4, 1, 1) : Color(1, 0.4, 0.4, 1)
+		mesh.modulate = Color(0.4, 0.4, 1, 1) if player_id == GameState.PLAYER_A else Color(1, 0.4, 0.4, 1)
 
 	add_child(token)
 	unit_tokens[unit_id] = token

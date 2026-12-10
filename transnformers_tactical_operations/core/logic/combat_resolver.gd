@@ -68,7 +68,7 @@ func resolve_attack(
 	var result := attack_result_template.duplicate()
 	result["attacker_id"] = attacker_id
 	result["target_id"] = target_id
-	result["weapon_name"] = weapon.has("name") ? weapon["name"] : "Arma desconocida"
+	result["weapon_name"] = weapon["name"] if weapon.has("name") else "Arma desconocida"
 
 	var attacker := game_state.get_unit(attacker_id)
 	var target := game_state.get_unit(target_id)
@@ -77,8 +77,8 @@ func resolve_attack(
 		result["reason"] = "Atacante o objetivo no encontrado"
 		return result
 
-	var strength := weapon.has("strength") ? weapon["strength"] : 1
-	var tl_cost := weapon.has("tl_cost") ? weapon["tl_cost"] : 0
+	var strength := weapon["strength"] if weapon.has("strength") else 1
+	var tl_cost := weapon["tl_cost"] if weapon.has("tl_cost") else 0
 
 	# Aplicar bonus de Strength de cartas tácticas
 	strength += strength_bonus
@@ -93,7 +93,7 @@ func resolve_attack(
 	var criticals := 0
 
 	for i in range(strength):
-		var roll := rng != null ? rng.randi_range(1, 10) : randi_range(1, 10)
+		var roll := rng.randi_range(1, 10) if rng != null else randi_range(1, 10)
 		dice_results.append(roll)
 
 		# 1 es siempre fallo
@@ -118,12 +118,12 @@ func resolve_attack(
 	var raw_damage := hits + damage_bonus
 
 	# 5. Aplicar escudos (previenen 1 daño cada uno, tras otros modificadores)
-	var target_shield := target.has("shield") ? target["shield"] : 0
+	var target_shield := target["shield"] if target.has("shield") else 0
 	var damage_prevented := min(target_shield, raw_damage)
 	var damage_to_hp := raw_damage - damage_prevented
 
 	# 6. Efectos críticos: aplican incluso si escudos absorben todo el daño
-	var critical_effect := weapon.has("effect_critical") ? weapon["effect_critical"] : ""
+	var critical_effect := weapon["effect_critical"] if weapon.has("effect_critical") else ""
 	var extra_damage_from_critical := 0
 	if criticals > 0 and critical_effect != "":
 		# Por defecto, un crítico activa su efecto una vez por ataque
@@ -142,7 +142,7 @@ func resolve_attack(
 
 	if new_hp <= 0:
 		target_defeated = true
-		vp_gained := target.has("vp") ? target["vp"] : 0
+		vp_gained := target["vp"] if target.has("vp") else 0
 
 	result["target_hp_after"] = new_hp
 	result["target_defeated"] = target_defeated
@@ -151,7 +151,7 @@ func resolve_attack(
 
 	# 8. Actualizar estado en GameState
 	if target_defeated:
-		game_state.defeat_unit(target_id, attacker.has("player_id") ? attacker["player_id"] : -1)
+		game_state.defeat_unit(target_id, attacker["player_id"] if attacker.has("player_id") else -1)
 	else:
 		# Actualizar HP del objetivo si no fue derrotado
 		target["hp"] = new_hp
@@ -189,6 +189,6 @@ func _extract_damage_bonus(effect_text: String) -> int:
 func roll_dice(count: int, rng: RandomNumberGenerator = null) -> Array[int]:
 	var results := []
 	for i in range(count):
-		var roll := rng != null ? rng.randi_range(1, 10) : randi_range(1, 10)
+		var roll := rng.randi_range(1, 10) if rng != null else randi_range(1, 10)
 		results.append(roll)
 	return results
