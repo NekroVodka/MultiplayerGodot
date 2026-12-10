@@ -50,6 +50,9 @@ var attack_result_template: Dictionary = {
 #   weapon: diccionario con tl_cost, range, strength, effect_normal, effect_critical
 #   accuracy_modifier: modificador de Accuracy (por elevación, etc.)
 #   game_state: instancia de GameState para obtener HP, shields, etc.
+#   rng: RandomNumberGenerator opcional para pruebas deterministas (seed).
+#   strength_bonus: bonus de Strength de cartas tácticas (opcional, default 0)
+#   damage_bonus: bonus de daño directo de cartas tácticas (opcional, default 0)
 #
 # Retorna un diccionario con el resultado completo del ataque.
 func resolve_attack(
@@ -57,7 +60,10 @@ func resolve_attack(
 	target_id: String,
 	weapon: Dictionary,
 	accuracy_modifier: int,
-	game_state: GameState
+	game_state: GameState,
+	rng: RandomNumberGenerator = null,
+	strength_bonus: int = 0,
+	damage_bonus: int = 0
 ) -> Dictionary:
 	var result := attack_result_template.duplicate()
 	result["attacker_id"] = attacker_id
@@ -74,6 +80,9 @@ func resolve_attack(
 	var strength := weapon.has("strength") ? weapon["strength"] : 1
 	var tl_cost := weapon.has("tl_cost") ? weapon["tl_cost"] : 0
 
+	# Aplicar bonus de Strength de cartas tácticas
+	strength += strength_bonus
+
 	# 2. Pagar coste TL (ya debería haberse pagado antes de llamar esta función,
 	#    pero lo registramos aquí para el historial)
 	result["dice_rolled"] = strength
@@ -84,7 +93,7 @@ func resolve_attack(
 	var criticals := 0
 
 	for i in range(strength):
-		var roll := randi_range(1, 10)
+		var roll := rng != null ? rng.randi_range(1, 10) : randi_range(1, 10)
 		dice_results.append(roll)
 
 		# 1 es siempre fallo
@@ -105,8 +114,8 @@ func resolve_attack(
 	result["hits"] = hits
 	result["criticals"] = criticals
 
-	# 4. Calcular daño: cada impacto = 1 daño
-	var raw_damage := hits
+	# 4. Calcular daño: cada impacto = 1 daño + bonus de daño de cartas
+	var raw_damage := hits + damage_bonus
 
 	# 5. Aplicar escudos (previenen 1 daño cada uno, tras otros modificadores)
 	var target_shield := target.has("shield") ? target["shield"] : 0
@@ -177,8 +186,9 @@ func _extract_damage_bonus(effect_text: String) -> int:
 	return 0
 
 # Simula una tirada de dados para pruebas headless (determinística si se usa randomize con seed).
-func roll_dice(count: int) -> Array[int]:
+func roll_dice(count: int, rng: RandomNumberGenerator = null) -> Array[int]:
 	var results := []
 	for i in range(count):
-		results.append(randi_range(1, 10))
+		var roll := rng != null ? rng.randi_range(1, 10) : randi_range(1, 10)
+		results.append(roll)
 	return results

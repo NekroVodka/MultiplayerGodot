@@ -1,7 +1,8 @@
 [application]
 
-config/name="TransnformersTacticalOperations"
+config/name="TransformersTacticalOperations"
 config/icon="res://icon.svg"
+config/main_scene="res://scenes/main.tscn"
 
 [rendering]
 

@@ -95,6 +95,11 @@ var all_units: Dictionary = {}          # { "unit_id": unit_data } acceso rápid
 var game_over: bool = false
 var winner_id: int = -1
 
+# Registro de quién actuó por último en cada espacio de Timeline por jugador (para desempates)
+# Estructura: { "espacio_jugador": unit_id_que_actuó_más_recientemente }
+# Ejemplo: "3_A" = espacio 3, jugador A
+var last_actor_by_space: Dictionary = {}
+
 # ----------------------------------------------------------------
 # Inicialización
 # ----------------------------------------------------------------
@@ -217,37 +222,82 @@ func advance_unit_tl(unit_id: String, cost: int) -> void:
 	tokens[unit_id] = new_tl
 	all_units[unit_id]["tl_current"] = new_tl
 
-# Devuelve el ID de la unidad que debe activarse ahora (menor TL en el espacio actual).
-# Si hay empate en el mismo espacio, actúa primero quien actuó más recientemente (último en pila).
+# Registra que una unidad actuó en su espacio de Timeline (para desempates por jugador).
+func record_activation(unit_id: String) -> void:
+	var tl := get_unit_tl(unit_id)
+	var p := _find_player_of_unit(unit_id)
+	if tl >= 0 and p != null:
+		var space_key := "%d_%d" % [tl, p["id"]]
+		last_actor_by_space[space_key] = unit_id
+
+# Devuelve las IDs de unidades en un espacio de Timeline para un jugador dado.
+func _get_units_at_space(player_id: int, space_index: int) -> Array[String]:
+	var result := []
+	var p := get_player(player_id)
+	if p == null:
+		return result
+	var tokens := p["timeline_tokens"]
+	for unit_id in tokens.keys():
+		if tokens[unit_id] == space_index:
+			result.append(unit_id)
+	return result
+
+# Devuelve el ID de la unidad que debe activarse ahora según el Timeline.
+# Lógica de alternancia entre jugadores:
+# 1. Busca unidades en el current_timeline_space del active_player_id.
+# 2. Si hay, devuelve la que esté "más arriba" (último colocado en preparación).
+# 3. Si no hay unidades en ese espacio para el jugador activo, cambia al otro jugador.
+# 4. Si ningún jugador tiene unidades en este espacio, retorna "" (el juego debe avanzar el espacio).
 func get_next_activatable_unit() -> String:
-	var best_unit_id := ""
-	var best_tl := TIMELINE_SPACES + 1
-	var best_player := -1
+	# Buscar en el espacio actual del jugador activo
+	var candidate_ids := _get_units_at_space(current_player_id, current_timeline_space)
 
-	for p in players:
-		var tokens := p["timeline_tokens"]
-		for unit_id in tokens.keys():
-			var tl := tokens[unit_id]
-			if tl < best_tl:
-				best_tl = tl
-				best_unit_id = unit_id
-				best_player = p["id"]
-			elif tl == best_tl:
-				# Empate: el jugador que actuó más recientemente actúa último.
-				# Para simplificar en v0.1, se mantiene el primero encontrado.
-				pass
+	if candidate_ids.is_empty():
+		# Probar con el otro jugador en el mismo espacio
+		var other_player_id := 1 - current_player_id
+		candidate_ids = _get_units_at_space(other_player_id, current_timeline_space)
+		if not candidate_ids.is_empty():
+			active_player_id = other_player_id
 
-	return best_unit_id
+	if candidate_ids.is_empty():
+		return ""
+
+	if candidate_ids.size() == 1:
+		return candidate_ids[0]
+
+	# Empate en el mismo espacio y mismo jugador: el que actuó más recientemente actúa último.
+	var space_key := "%d_%d" % [current_timeline_space, active_player_id]
+	var last_actor := last_actor_by_space.has(space_key) ? last_actor_by_space[space_key] : ""
+	for unit_id in candidate_ids:
+		if unit_id != last_actor:
+			return unit_id
+
+	return candidate_ids[0]
 
 # Avanza al siguiente espacio de Timeline. Si se acaba la phase 10, pasa a la siguiente phase.
-func advance_timeline_space() -> void:
+# Retorna true si se inició una nueva phase.
+func advance_timeline_space() -> bool:
 	current_timeline_space += 1
+	var new_phase := false
+
 	if current_timeline_space >= TIMELINE_SPACES:
 		current_timeline_space = 0
 		current_phase += 1
+		new_phase = true
+
 		if current_phase > NUM_PHASES:
 			current_phase = NUM_PHASES
 			_game_over_check()
+
+	return new_phase
+
+# Avanza al siguiente espacio si no hay unidades activables en el espacio actual para ningún jugador.
+# Retorna true si se avanzó el espacio.
+func advance_space_if_no_units() -> bool:
+	if not get_next_activatable_unit().is_empty():
+		return false
+	advance_timeline_space()
+	return true
 
 # ----------------------------------------------------------------
 # Activación y movimiento
@@ -408,6 +458,10 @@ func _game_over_check() -> void:
 		else:
 			# Empate: gana quien actuó en último lugar (regla del reglamento)
 			winner_id = active_player_id
+
+# Devuelve true si la partida ha terminado.
+func is_game_over() -> bool:
+	return game_over
 
 # ----------------------------------------------------------------
 # Helpers internos

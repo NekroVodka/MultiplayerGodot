@@ -1,0 +1,55 @@
+[gd_scene load_steps=3 format=3 uid="uid_combat_result_001"]
+
+[ext_resource type="Script" path="res://scripts/combat_result.gd" id="1"]
+
+[node name="CombatResult" type="Control"]
+script = ExtResource("1")
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 20
+offset_top = 20
+offset_right = 20
+offset_bottom = 20
+size = Vector2(400, 300)
+modulate = Color(1, 1, 1, 0.95)
+
+[node name="VBoxContainer" type="VBoxContainer" parent="."]
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="TitleLabel" type="Label" parent="VBoxContainer"]
+text = "RESULTADO DE COMBATE"
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(0, 30)
+
+[node name="DiceContainer" type="HBoxContainer" parent="VBoxContainer"]
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(0, 60)
+alignment = 1
+
+[node name="HitsLabel" type="Label" parent="VBoxContainer"]
+text = "Impactos: 0 | Críticos: 0"
+size_flags_horizontal = 3
+
+[node name="DamageLabel" type="Label" parent="VBoxContainer"]
+text = "Daño: 0"
+size_flags_horizontal = 3
+
+[node name="CriticalEffectLabel" type="Label" parent="VBoxContainer"]
+text = ""
+size_flags_horizontal = 3
+
+[node name="ReasonLabel" type="Label" parent="VBoxContainer"]
+text = ""
+size_flags_horizontal = 3
+modulate = Color(1, 0.5, 0.5, 1)
+
+[node name="HBoxContainer2" type="HBoxContainer" parent="VBoxContainer"]
+size_flags_horizontal = 3
+
+[node name="CloseButton" type="Button" parent="HBoxContainer2"]
+text = "Cerrar"
+size_flags_horizontal = 1
+
+[node name="Spacer" type="Control" parent="HBoxContainer2"]
+size_flags_horizontal = 3

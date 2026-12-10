@@ -35,8 +35,18 @@ var simulation_stats: Dictionary = {
 
 # Ejecuta num_games partidas completas máquina contra máquina.
 # Ambos jugadores usan SimpleAI para tomar decisiones.
+# Parámetros:
+#   num_games: número de partidas a simular
+#   seed: semilla opcional para pruebas deterministas (fairness repetible)
 # Retorna un diccionario con las estadísticas agregadas.
-func run_simulation(num_games: int) -> Dictionary:
+func run_simulation(num_games: int, seed: int = 0) -> Dictionary:
+	# Configurar generador aleatorio determinista si se provee semilla
+	var rng := RandomNumberGenerator.new()
+	if seed > 0:
+		rng.randomize(seed)
+	else:
+		rng.randomize()
+
 	# Resetear estadísticas
 	simulation_stats["total_games"] = num_games
 	simulation_stats["player_a_wins"] = 0
@@ -68,18 +78,18 @@ func run_simulation(num_games: int) -> Dictionary:
 
 	for game_idx in range(num_games):
 		# Seleccionar squad aleatorio para cada jugador
-		var squad_a := squad_a_list[randi_range(0, squad_a_list.size() - 1)]
-		var squad_b := squad_b_list[randi_range(0, squad_b_list.size() - 1)]
+		var squad_a := squad_a_list[rng.randi_range(0, squad_a_list.size() - 1)]
+		var squad_b := squad_b_list[rng.randi_range(0, squad_b_list.size() - 1)]
 
 		# Obtener UnitData de cada unidad del squad
 		var units_a := _get_units_for_squad(squad_a, all_units)
 		var units_b := _get_units_for_squad(squad_b, all_units)
 
 		# Crear objetivos de la misión (2 objetivos, posiciones aleatorias válidas)
-		var mission_objectives := _generate_random_objectives()
+		var mission_objectives := _generate_random_objectives(rng)
 
 		# Ejecutar una partida
-		var game_result := _run_single_game(units_a, units_b, mission_objectives)
+		var game_result := _run_single_game(units_a, units_b, mission_objectives, rng)
 
 		# Acumular estadísticas
 		if game_result["winner_id"] == GameState.PLAYER_A:
@@ -114,9 +124,10 @@ func run_simulation(num_games: int) -> Dictionary:
 
 # Ejecuta una partida completa entre dos IA's simples.
 # Retorna un diccionario con el resultado de la partida.
-func _run_single_game(units_a: Array[Dictionary], units_b: Array[Dictionary], mission_objectives: Array[Dictionary]) -> Dictionary:
+# Parámetros:
+#   rng: RandomNumberGenerator opcional para pruebas deterministas.
+func _run_single_game(units_a: Array[Dictionary], units_b: Array[Dictionary], mission_objectives: Array[Dictionary], rng: RandomNumberGenerator = null) -> Dictionary:
 	var game_state := GameState.new()
-	var timeline := Timeline.new()
 	var movement := Movement.new()
 	var combat_validation := CombatValidation.new()
 	var combat_resolver := CombatResolver.new()
@@ -125,14 +136,6 @@ func _run_single_game(units_a: Array[Dictionary], units_b: Array[Dictionary], mi
 
 	# Setup inicial
 	game_state.setup_game(units_a, units_b, mission_objectives)
-
-	# Colocar tokens de Timeline en positions iniciales
-	for p in game_state.players:
-		var tokens := p["timeline_tokens"]
-		for unit_id in tokens.keys():
-			var pos := tokens[unit_id]
-			var side := p["id"]
-			timeline.place_token(side, unit_id, pos)
 
 	# Setup de objetivos
 	objectives.setup_objectives(mission_objectives)
@@ -150,41 +153,34 @@ func _run_single_game(units_a: Array[Dictionary], units_b: Array[Dictionary], mi
 	while not game_state.game_over and turns < max_turns:
 		turns += 1
 
-		# Obtener siguiente unidad activable (del Timeline global)
-		# En v0.1 simplificamos: alternamos por el Timeline de GameState
+		# Obtener siguiente unidad activable (del Timeline de GameState)
 		var next_unit_id := game_state.get_next_activatable_unit()
 		if next_unit_id == "":
-			# No hay más unidades activables, avanzar Timeline
+			# No hay más unidades activables en este espacio, avanzar Timeline
 			game_state.advance_timeline_space()
 			continue
 
 		var unit := game_state.get_unit(next_unit_id)
 		var player_id := unit["player_id"]
 
-		# Determinar si es turno del jugador A o B según el Timeline
-		# En v0.1 usamos SimpleAI para ambos jugadores (máquina vs máquina)
-		var ai := SimpleAI.new()
-
-		# Decidir acción de la unidad
+		# Decidir acción de la unidad (IA simple para ambos jugadores)
 		var action_result := _decide_ai_action(
-			game_state, timeline, movement, combat_validation, combat_resolver,
-			objectives, hex_grid, elevation_map, unit, ai
+			game_state, movement, combat_validation, combat_resolver,
+			objectives, hex_grid, elevation_map, unit, rng
 		)
 
 		total_damage += action_result["damage_dealt"]
 
-		# Avanzar Timeline después de la acción
+		# Avanzar Timeline después de la acción (una sola fuente de verdad: GameState)
 		var tl_cost := action_result["tl_cost"]
 		if tl_cost > 0:
-			var side := player_id
-			timeline.advance_token(side, next_unit_id, tl_cost)
 			game_state.advance_unit_tl(next_unit_id, tl_cost)
 
-		# Registrar activación en Timeline
-		timeline.record_activation(player_id, next_unit_id)
+		# Registrar activación en Timeline (para desempates)
+		game_state.record_activation(next_unit_id)
 
 		# Avanzar espacio de Timeline
-		var new_phase := timeline.advance_space()
+		var new_phase := game_state.advance_timeline_space()
 		if new_phase:
 			# Final de Phase: resolver objetivos y puntuación
 			objectives.resolve_objectives_phase(game_state)
@@ -216,9 +212,10 @@ func _run_single_game(units_a: Array[Dictionary], units_b: Array[Dictionary], mi
 
 # Decide la acción de una unidad usando una IA simple heurística.
 # Retorna un diccionario con: tl_cost, damage_dealt, action_type
+# Parámetros:
+#   rng: RandomNumberGenerator opcional para decisiones aleatorias deterministas.
 func _decide_ai_action(
 	game_state: GameState,
-	timeline: Timeline,
 	movement: Movement,
 	combat_validation: CombatValidation,
 	combat_resolver: CombatResolver,
@@ -226,7 +223,7 @@ func _decide_ai_action(
 	hex_grid: HexGrid,
 	elevation_map: Dictionary,
 	unit: Dictionary,
-	ai: SimpleAI
+	rng: RandomNumberGenerator
 ) -> Dictionary:
 	var result := {
 		"tl_cost": 0,
@@ -257,7 +254,8 @@ func _decide_ai_action(
 	if unit["status"] == GameState.UnitStatus.RESERVA:
 		var valid_deploy_hexes := _get_valid_deploy_hexes(unit_player, hex_grid, occupied_hexes)
 		if valid_deploy_hexes.size() > 0:
-			var deploy_pos := valid_deploy_hexes[randi_range(0, valid_deploy_hexes.size() - 1)]
+			var deploy_idx := rng != null ? rng.randi_range(0, valid_deploy_hexes.size() - 1) : randi_range(0, valid_deploy_hexes.size() - 1)
+			var deploy_pos := valid_deploy_hexes[deploy_idx]
 			game_state.deploy_unit(unit_id, deploy_pos.x, deploy_pos.y)
 			result["action_type"] = "deploy"
 			result["tl_cost"] = 0  # Despliegue no cuesta TL en v0.1 simplificado
@@ -435,16 +433,21 @@ func _get_valid_deploy_hexes(player_id: int, hex_grid: HexGrid, occupied_hexes: 
 	return valid
 
 # Genera 2 objetivos en posiciones aleatorias válidas del mapa.
-func _generate_random_objectives() -> Array[Dictionary]:
+# Parámetros:
+#   rng: RandomNumberGenerator opcional para pruebas deterministas.
+func _generate_random_objectives(rng: RandomNumberGenerator = null) -> Array[Dictionary]:
 	var hex_grid := HexGrid.new()
 	var all_hexes := hex_grid.get_map_hexes()
 
+	var rand_index := func(max_val: int) -> int:
+		return rng != null ? rng.randi_range(0, max_val - 1) : randi_range(0, max_val - 1)
+
 	# Elegir 2 hexes distintos
-	var obj1 := all_hexes[randi_range(0, all_hexes.size() - 1)]
+	var obj1 := all_hexes[rand_index(all_hexes.size())]
 	var obj2 := Vector2i(-1, -1)
 	var attempts := 0
 	while attempts < 50:
-		var candidate := all_hexes[randi_range(0, all_hexes.size() - 1)]
+		var candidate := all_hexes[rand_index(all_hexes.size())]
 		if candidate != obj1 and hex_grid.hex_distance(obj1, candidate) >= 3:
 			obj2 = candidate
 			break

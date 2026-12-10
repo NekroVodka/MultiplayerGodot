@@ -25,6 +25,8 @@ extends Resource
 @export var shield: int = 0  # shields base (0 = sin escudo)
 @export var energy: int = 0
 @export var ability_id: String = ""  # ID de la habilidad única de la unidad
+@export var signature_tag: String = ""  # Título distintivo para cartas Signature (ej. "Fast Encounter")
+@export var traits: Array[String] = []  # Rasgos de la unidad (ej. ["Legendary Hero", "Earth Federation"])
 
 # Armas equipadas (Array de WeaponData)
 @export var weapons: Array[WeaponData] = []
@@ -44,6 +46,8 @@ func _init(
 	p_shield: int = 0,
 	p_energy: int = 0,
 	p_ability_id: String = "",
+	p_signature_tag: String = "",
+	p_traits: Array[String] = [],
 	p_weapons: Array[WeaponData] = []
 ) -> void:
 	unit_id = p_unit_id
@@ -56,6 +60,8 @@ func _init(
 	shield = p_shield
 	energy = p_energy
 	ability_id = p_ability_id
+	signature_tag = p_signature_tag
+	traits = p_traits
 	weapons = p_weapons
 
 # ----------------------------------------------------------------

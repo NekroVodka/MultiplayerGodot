@@ -26,6 +26,14 @@ const DASH_HEXES: int = 2
 # Penalidad de Engagement en movimiento
 const ENGAGED_MOVEMENT_PENALTY: int = 1
 
+# Tipos de terreno (debe coincidir con HexTile.TerrainType)
+const TERRAIN_PLAIN: int = 0
+const TERRAIN_WATER: int = 1
+const TERRAIN_IMPASSABLE: int = 2
+const TERRAIN_ELEVATION_1: int = 3
+const TERRAIN_ELEVATION_2: int = 4
+const TERRAIN_DEBRIS: int = 5
+
 # ----------------------------------------------------------------
 # Estructura de resultado de movimiento
 # ----------------------------------------------------------------
@@ -53,6 +61,7 @@ var movement_result_template: Dictionary = {
 #   occupied_hexes: Array de coordenadas ocupadas por otras unidades (no puede pasar ni terminar ahí)
 #   enemy_hexes: Array de coordenadas de enemigos (para Engagement)
 #   elevation_map: Diccionario { "q,r": nivel_elevacion } para calcular coste de ascenso
+#   terrain_map: Diccionario { "q,r": tipo_terreno } para penalidades de terreno (agua, escombros, impasable)
 #   unit_elevation: nivel de elevación actual de la unidad
 #
 # Retorna un diccionario con valid, path, cost_hexes, reason.
@@ -63,6 +72,7 @@ func validate_advance(
 	occupied_hexes: Array[Vector2i],
 	enemy_hexes: Array[Vector2i],
 	elevation_map: Dictionary,
+	terrain_map: Dictionary,
 	unit_elevation: int
 ) -> Dictionary:
 	var result := movement_result_template.duplicate()
@@ -78,19 +88,33 @@ func validate_advance(
 		result["reason"] = "Hex destino ocupado"
 		return result
 
-	# 3. Calcular distancia hexagonal
+	# 3. No puede terminar en terreno impasable
+	var target_terrain := terrain_map.has(_hash(target)) ? terrain_map[_hash(target)] : TERRAIN_PLAIN
+	if target_terrain == TERRAIN_IMPASSABLE:
+		result["reason"] = "No se puede terminar en terreno impasable"
+		return result
+
+	# 4. Calcular distancia hexagonal
 	var distance := hex_grid.hex_distance(origin, target)
 
-	# 4. Distancia no puede exceder el movimiento disponible
+	# 5. Distancia no puede exceder el movimiento disponible
 	if distance > unit_movement:
 		result["reason"] = "Distancia excede movimiento disponible (%d > %d)" % [distance, unit_movement]
 		return result
 
-	# 5. Calcular path hexágono a hexágono y verificar costo con elevación y Engagement
+	# 6. Calcular path hexágono a hexágono y verificar costo con elevación y Engagement
 	var path := _calculate_path(origin, target, hex_grid)
 	if path.is_empty():
 		result["reason"] = "No se pudo calcular ruta"
 		return result
+
+	# Verificar que ningún hex intermedio sea impasable
+	for i in range(1, path.size() - 1):
+		var mid_pos := path[i]
+		var mid_terrain := terrain_map.has(_hash(mid_pos)) ? terrain_map[_hash(mid_pos)] : TERRAIN_PLAIN
+		if mid_terrain == TERRAIN_IMPASSABLE:
+			result["reason"] = "No se puede atravesar terreno impasable en %d,%d" % [mid_pos.x, mid_pos.y]
+			return result
 
 	# Verificar Engagement en el hex de origen (afecta al movimiento iniciado)
 	var is_engaged := _is_engaged(origin, enemy_hexes, elevation_map, unit_elevation)
@@ -98,10 +122,15 @@ func validate_advance(
 	if is_engaged:
 		movement_penalty = ENGAGED_MOVEMENT_PENALTY
 
-	# Calcular coste total en hexes considerando elevación y Engagement
+	# Calcular coste total en hexes considerando elevación, Engagement y terreno
 	var total_cost := 0
 	var current_pos := origin
 	var current_elevation := unit_elevation
+
+	# Penalidad por iniciar movimiento en agua o escombros (-1 hex de movimiento)
+	var origin_terrain := terrain_map.has(_hash(origin)) ? terrain_map[_hash(origin)] : TERRAIN_PLAIN
+	if origin_terrain == TERRAIN_WATER or origin_terrain == TERRAIN_DEBRIS:
+		total_cost += 1  # pierde un hexágono de movimiento
 
 	for i in range(1, path.size()):
 		var next_pos := path[i]
@@ -124,7 +153,7 @@ func validate_advance(
 		current_pos = next_pos
 		current_elevation = next_elevation
 
-	# 6. Verificar que el coste total no exceda el movimiento disponible
+	# 7. Verificar que el coste total no exceda el movimiento disponible
 	if total_cost > unit_movement:
 		result["reason"] = "Coste total (%d) excede movimiento (%d)" % [total_cost, unit_movement]
 		return result
@@ -147,6 +176,7 @@ func validate_dash(
 	occupied_hexes: Array[Vector2i],
 	enemy_hexes: Array[Vector2i],
 	elevation_map: Dictionary,
+	terrain_map: Dictionary,
 	unit_elevation: int
 ) -> Dictionary:
 	var result := movement_result_template.duplicate()
@@ -160,6 +190,12 @@ func validate_dash(
 		result["reason"] = "Hex destino ocupado"
 		return result
 
+	# No puede terminar en terreno impasable
+	var target_terrain := terrain_map.has(_hash(target)) ? terrain_map[_hash(target)] : TERRAIN_PLAIN
+	if target_terrain == TERRAIN_IMPASSABLE:
+		result["reason"] = "No se puede terminar en terreno impasable"
+		return result
+
 	var distance := hex_grid.hex_distance(origin, target)
 	if distance > DASH_HEXES:
 		result["reason"] = "Dash excede %d hexes (%d > %d)" % [DASH_HEXES, distance, DASH_HEXES]
@@ -170,10 +206,23 @@ func validate_dash(
 		result["reason"] = "No se pudo calcular ruta"
 		return result
 
+	# Verificar que ningún hex intermedio sea impasable
+	for i in range(1, path.size() - 1):
+		var mid_pos := path[i]
+		var mid_terrain := terrain_map.has(_hash(mid_pos)) ? terrain_map[_hash(mid_pos)] : TERRAIN_PLAIN
+		if mid_terrain == TERRAIN_IMPASSABLE:
+			result["reason"] = "No se puede atravesar terreno impasable en %d,%d" % [mid_pos.x, mid_pos.y]
+			return result
+
 	# Calcular coste con elevación
 	var total_cost := 0
 	var current_pos := origin
 	var current_elevation := unit_elevation
+
+	# Penalidad por iniciar Dash en agua o escombros (-1 hex de movimiento)
+	var origin_terrain := terrain_map.has(_hash(origin)) ? terrain_map[_hash(origin)] : TERRAIN_PLAIN
+	if origin_terrain == TERRAIN_WATER or origin_terrain == TERRAIN_DEBRIS:
+		total_cost += 1
 
 	for i in range(1, path.size()):
 		var next_pos := path[i]

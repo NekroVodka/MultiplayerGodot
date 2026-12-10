@@ -1,0 +1,6 @@
+[gd_scene load_steps=1 format=3 uid="uid_timeline_token_001"]
+
+[node name="TimelineToken" type="ColorRect"]
+size = Vector2(32, 32)
+anchor_center = Vector2(0.5, 0.5)
+color = Color(1, 1, 1, 1)

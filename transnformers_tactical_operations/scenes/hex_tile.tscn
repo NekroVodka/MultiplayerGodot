@@ -1,0 +1,20 @@
+[gd_scene load_steps=2 format=3 uid="uid_hex_tile_001"]
+
+[ext_resource type="Script" path="res://scripts/hex_tile.gd" id="1"]
+
+[node name="HexTile" type="Area3D"]
+script = ExtResource("1")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="."]
+mesh = SubResource("mesh")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+shape = SubResource("shape")
+
+[sub_resource type="CylinderMesh" id="mesh"]
+radius = 0.45
+height = 0.12
+sides = 6
+
+[sub_resource type="SphereShape3D" id="shape"]
+radius = 0.45
