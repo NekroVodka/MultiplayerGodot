@@ -1,9 +1,0 @@
-[gd_scene load_steps=1 format=3 uid="uid_base_001"]
-
-[sub_resource type="CylinderMesh" id="mesh"]
-radius = 0.7
-height = 0.2
-sides = 6
-
-[node name="Base" type="MeshInstance3D"]
-mesh = SubResource("mesh")
