@@ -1,0 +1,16 @@
+[gd_scene load_steps=2 format=3 uid="uid_hex_tile_001"]
+
+[ext_resource type="Script" path="res://scripts/core/visual/hex_tile.gd" id="1"]
+
+[node name="HexTile" type="Area3D"]
+script = ExtResource("1")
+axial_q = 0
+axial_r = 0
+terrain_type = 0
+elevation = 0
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="."]
+
+[node name="Highlight" type="MeshInstance3D" parent="."]
+modulate = Color(1, 1, 1, 0)
+visible = false

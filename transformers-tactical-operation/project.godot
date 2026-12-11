@@ -10,20 +10,17 @@ config_version=5
 
 [application]
 
-config/name="TransformersTacticalOperations (4.7)"
-run/main_scene="res://scenes/main_menu.tscn"
+run/main_scene="uid://rg2q7uoy4c1v"
 config/features=PackedStringArray("4.7")
-config/icon="res://icon.svg"
 
 [autoload]
 
 Settings="*res://scripts/settings.gd"
 
-[display]
+[config]
 
-window/size/viewport_width=1600
-window/size/viewport_height=900
-window/size/window_width_override=1600
-window/size/window_height_override=900
-window/stretch/mode="canvas_items"
-window/stretch/aspect="expand"
+icon="res://icon.svg"
+
+[ï»¿[application]
+
+"config]name"="TransnformersTacticalOperations"
